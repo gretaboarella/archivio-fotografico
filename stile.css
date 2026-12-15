@@ -1,6 +1,7 @@
 :root {
   --colore-chiaro: #FFFFF5;
   --colore-scuro: #1e1e24;
+  --spazio-colonna: 20px;
 
   /* Default: superficie chiara con testo scuro */
   --bg-pagina: var(--colore-chiaro);
@@ -49,8 +50,14 @@ body {
   line-height: 1.6;
 }
 
-a {
+a,
+button {
   color: inherit;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
 }
 
 :focus-visible {
@@ -149,6 +156,17 @@ h3 {
   font-size: 1.15rem;
 }
 
+.titolo-rullino {
+  margin: 0 0 1rem;
+  font-size: clamp(1.25rem, 2.2vw, 1.65rem);
+}
+
+#stato-archivio {
+  margin-bottom: 1rem;
+  font-family: var(--font-nav);
+  font-size: 0.85rem;
+}
+
 p, a, span, li, label, dt, dd {
   color: inherit;
   overflow-wrap: break-word;
@@ -156,34 +174,163 @@ p, a, span, li, label, dt, dd {
 
 img {
   display: block;
+  width: 100%;
   max-width: 100%;
   height: auto;
 }
 
-.griglia-cards {
+/* Griglia a colonne verticali indipendenti: spaziatura sempre uniforme */
+.griglia-colonne {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
-  gap: 1.25rem;
+  gap: var(--spazio-colonna);
+  align-items: start;
 }
 
 @media (min-width: 600px) {
-  .griglia-cards {
+  .griglia-colonne {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
 @media (min-width: 1024px) {
-  .griglia-cards {
+  .griglia-colonne {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
-.card {
-  background-color: var(--bg-superficie);
-  color: var(--testo-principale);
-  border: 1px solid var(--bordo);
-  padding: 1.15rem;
+.colonna-archivio {
+  display: flex;
+  flex-direction: column;
+  gap: var(--spazio-colonna);
   min-width: 0;
+}
+
+.slot-foto {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.foto-bottone {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 2px solid transparent;
+  background: transparent;
+  text-align: left;
+  transition: border-color 0.18s ease;
+}
+
+.foto-bottone:hover,
+.foto-bottone:focus-visible,
+.foto-bottone:active,
+.foto-bottone.is-loading,
+.foto-bottone.is-active {
+  border-color: var(--colore-chiaro);
+}
+
+.foto-bottone.is-sostituita {
+  display: none;
+}
+
+/* Card larga quanto la colonna, inserita nel flusso per spingere uniformemente ciò che segue */
+.card-espansa {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+  background-color: var(--colore-scuro);
+  color: var(--colore-chiaro);
+  border: 1px solid var(--colore-chiaro);
+  padding: 0.75rem;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .foto-bottone,
+  .card-espansa {
+    transition: none;
+  }
+}
+
+.card-espansa__chiudi {
+  display: inline-block;
+  float: right;
+  margin-bottom: 0.5rem;
+  font-family: var(--font-nav);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background-color: var(--colore-scuro);
+  color: var(--colore-chiaro);
+  border: 1px solid var(--colore-chiaro);
+  padding: 0.22rem 0.48rem;
+}
+
+.card-espansa__chiudi:hover,
+.card-espansa__chiudi:focus-visible {
+  background-color: var(--colore-chiaro);
+  color: var(--colore-scuro);
+}
+
+.card-espansa__immagine {
+  clear: both;
+  width: 100%;
+  max-height: 175px;
+  object-fit: cover;
+}
+
+.card-espansa__corpo {
+  margin-top: 0.65rem;
+  min-width: 0;
+}
+
+.card-espansa__numero {
+  margin: 0 0 0.2rem;
+  font-family: var(--font-nav);
+  font-size: 0.72rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+}
+
+.card-espansa__titolo {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+}
+
+.card-espansa__dati {
+  margin: 0;
+  display: grid;
+  gap: 0.3rem;
+  font-size: 0.82rem;
+  min-width: 0;
+}
+
+.card-espansa__riga {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2rem 0.5rem;
+  border-top: 1px solid rgba(255, 255, 245, 0.22);
+  padding-top: 0.3rem;
+  min-width: 0;
+}
+
+.card-espansa__riga dt {
+  font-family: var(--font-nav);
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  flex: 0 0 auto;
+  min-width: 5.8rem;
+}
+
+.card-espansa__riga dd {
+  margin: 0;
+  flex: 1 1 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  word-break: break-word;
 }
 
 .footer-sito {

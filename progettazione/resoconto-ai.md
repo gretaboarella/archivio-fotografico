@@ -18,3 +18,20 @@
 - Chiarito perché GitHub Pages risultava disabilitato all'inizio (repository ancora vuota prima del primo push).
 - Allineati i percorsi dei file (`stile.css`, `app.js`, `README.md`, `dati/SCHEMA.md`, `progettazione/`) con i riferimenti negli HTML.
 - Risolto il blocco di `position: sticky` sull'header sostituendo `overflow-x: hidden` su `html, body` con `overflow-x: clip` su `body` e mantenendo `html` libero.
+
+
+## Sessione 2 — Integrazione foglio Google CSV, caricamento foto e griglia multi-card
+
+### Attività svolte
+- **Collegamento al foglio Google e parsing CSV (`app.js`)**: configurata la fonte dati tramite Google Sheets pubblicato in formato CSV (`archivio-fotografico`, scheda `fotografie`) con campi strutturati (`id`, `titolo`, `rullino`, `luogo`, `latitudine`, `longitudine`, `opera`, `immagine`, `alt_testo`, `fonte_licenza`) e implementato il parser CSV lato client con gestione dei quattro stati dell'interfaccia (caricamento, dati presenti, nessun dato, errore).
+- **Interazione con le fotografie e schede informative espansive**: implementata l'apertura di schede informative per ogni fotografia dell'archivio, consentendo l'apertura simultanea di più card e la chiusura individuale tramite pulsante dedicato.
+- **Risoluzione dei bug di layout e delle spaziature multi-card (`index.html`, `stile.css`, `app.js`)**:
+  - Superati i limiti dei calcoli manuali di spostamento su CSS Grid (che causavano sovrapposizioni, buchi quando si aprivano schede in ordine non sequenziale e spaziature disomogenee nella stessa colonna).
+  - Riorganizzata la griglia dell'archivio in colonne verticali indipendenti (`.griglia-colonne` e `.colonna-archivio`, responsive a 1, 2 e 3 colonne) con spaziatura uniforme (`--spazio-colonna: 20px`) e inserimento della card espansa direttamente nel flusso della colonna.
+  - Ridotti i ricalcoli ridondanti e sistemato il wrapping dei campi testuali lunghi (come fonte/licenza e coordinate) affinché non sforino dai bordi della scheda anche con più card aperte contemporaneamente.
+
+### Prossimi interventi pianificati
+- Verificare e uniformare la scalatura responsiva delle immagini al ridursi della viewport (evitando ritagli indesiderati).
+- Aggiungere un pulsante per chiudere tutte le schede aperte contemporaneamente.
+- Introdurre una modalità per visualizzare la fotografia ingrandita.
+- Proseguire con la realizzazione e l'integrazione di `about.html` e `luoghi.html`.
