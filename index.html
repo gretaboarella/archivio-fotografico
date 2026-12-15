@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Archivio — Rullini e Paesaggi di Viaggio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="stile.css">
+</head>
+<body class="tema-scuro">
+  <header class="header-sito">
+    <nav class="contenitore nav-principale" aria-label="Menu principale">
+      <a href="about.html" class="nav-voce nav-voce--sinistra">about</a>
+      <a href="index.html" class="nav-voce nav-voce--centro" aria-current="page">archivio</a>
+      <a href="luoghi.html" class="nav-voce nav-voce--destra">luoghi</a>
+    </nav>
+  </header>
+
+  <main class="contenitore">
+    <h1>Archivio rullini e fotografie</h1>
+    <p>Catalogo dei rullini analogici, dei paesaggi attraversati e delle opere incontrate durante i viaggi.</p>
+
+    <section id="sezione-archivio" aria-labelledby="titolo-dati">
+      <h2 id="titolo-dati">Schede dell'archivio</h2>
+      <div id="stato-archivio" role="status" aria-live="polite">Caricamento in corso...</div>
+      <div id="lista-archivio" class="griglia-cards"></div>
+    </section>
+  </main>
+
+  <footer class="footer-sito">
+    <div class="contenitore">
+      <p>Progetto per il corso di Ipermedia e AI — Archivio fotografico di viaggio.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>

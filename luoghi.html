@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Luoghi — Rullini e Paesaggi di Viaggio</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="stile.css">
+</head>
+<body>
+  <header class="header-sito">
+    <nav class="contenitore nav-principale" aria-label="Menu principale">
+      <a href="about.html" class="nav-voce nav-voce--sinistra">about</a>
+      <a href="index.html" class="nav-voce nav-voce--centro">archivio</a>
+      <a href="luoghi.html" class="nav-voce nav-voce--destra" aria-current="page">luoghi</a>
+    </nav>
+  </header>
+
+  <main class="contenitore">
+    <h1>Luoghi, coordinate e opere</h1>
+    <p>Rimandi geografici ai luoghi in cui sono state scattate le fotografie e alle opere incontrate.</p>
+
+    <section id="sezione-luoghi" aria-labelledby="titolo-luoghi">
+      <h2 id="titolo-luoghi">Mappa e tappe</h2>
+      <div id="mappa-contenitore"></div>
+      <div id="elenco-luoghi" class="griglia-cards"></div>
+    </section>
+  </main>
+
+  <footer class="footer-sito">
+    <div class="contenitore">
+      <p>Progetto per il corso di Ipermedia e AI — Archivio fotografico di viaggio.</p>
+    </div>
+  </footer>
+
+  <script src="app.js"></script>
+</body>
+</html>
