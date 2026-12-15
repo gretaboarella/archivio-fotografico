@@ -11,8 +11,9 @@
   --bordo: var(--colore-scuro);
   --focus-colore: var(--colore-scuro);
 
-  --font-testo: "Inter", system-ui, -apple-system, sans-serif;
-  --font-titoli: "Archivo", system-ui, -apple-system, sans-serif;
+  --font-testo: "Inter", Helvetica, sans-serif;
+  --font-titoli: "Archivo", Arial, sans-serif;
+  --font-nav: "Space Mono", monospace;
 }
 
 /* Pagina Archivio: sfondo scuro con testo chiaro */
@@ -32,47 +33,80 @@ body.tema-scuro {
   box-sizing: border-box;
 }
 
-html,
+html {
+  margin: 0;
+  padding: 0;
+}
+
 body {
   margin: 0;
   padding: 0;
-  overflow-x: hidden;
+  overflow-x: clip;
   background-color: var(--bg-pagina);
   color: var(--testo-principale);
   font-family: var(--font-testo);
+  font-size: 1rem;
   line-height: 1.6;
+}
+
+a {
+  color: inherit;
 }
 
 :focus-visible {
   outline: 3px solid var(--focus-colore);
-  outline-offset: 2px;
+  outline-offset: 3px;
 }
 
 .contenitore {
-  width: 100%;
+  width: 92%;
   max-width: 1120px;
   margin: 0 auto;
-  padding: 1.25rem;
+  padding: 1.25rem 0;
 }
 
 .header-sito {
+  position: sticky;
+  top: 0;
+  z-index: 1000;
   background-color: var(--bg-superficie);
   color: var(--testo-principale);
-  border-bottom: 1px solid var(--bordo);
+  transition: padding 0.25s ease;
 }
 
+.header-sito .contenitore {
+  padding: 0.75rem 0;
+  transition: padding 0.25s ease;
+}
+
+/* Stato compatto durante lo scorrimento */
+.header-sito.is-scrolled .contenitore {
+  padding: 0.35rem 0;
+}
+
+/* Barra divisa in tre: about a sinistra, archivio al centro, luoghi a destra */
 .nav-principale {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: center;
   gap: 0.5rem;
 }
 
 .nav-voce {
+  font-family: var(--font-nav);
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  font-size: 0.9rem;
+  font-weight: 400;
   color: var(--testo-principale);
   text-decoration: none;
-  font-weight: 500;
-  padding: 0.25rem 0.4rem;
+  padding: 0.15rem 0.25rem;
+  overflow-wrap: anywhere;
+  transition: font-size 0.25s ease;
+}
+
+.header-sito.is-scrolled .nav-voce {
+  font-size: 0.78rem;
 }
 
 .nav-voce--sinistra {
@@ -81,18 +115,17 @@ body {
 
 .nav-voce--centro {
   justify-self: center;
+  text-align: center;
 }
 
 .nav-voce--destra {
   justify-self: end;
+  text-align: right;
 }
 
 .nav-voce[aria-current="page"] {
   border-bottom: 2px solid var(--accento);
-}
-
-h1, h2, h3, p, a, span, li, label, dt, dd {
-  color: inherit;
+  font-weight: 700;
 }
 
 h1, h2, h3 {
@@ -100,23 +133,48 @@ h1, h2, h3 {
   font-weight: 700;
   line-height: 1.2;
   margin-top: 0;
+  overflow-wrap: break-word;
+}
+
+h1 {
+  font-size: clamp(1.85rem, 4vw, 2.5rem);
+  margin-bottom: 1rem;
+}
+
+h2 {
+  font-size: clamp(1.35rem, 2.5vw, 1.75rem);
+}
+
+h3 {
+  font-size: 1.15rem;
+}
+
+p, a, span, li, label, dt, dd {
+  color: inherit;
+  overflow-wrap: break-word;
+}
+
+img {
+  display: block;
+  max-width: 100%;
+  height: auto;
 }
 
 .griglia-cards {
   display: grid;
-  grid-template-columns: 1fr;
+  grid-template-columns: minmax(0, 1fr);
   gap: 1.25rem;
 }
 
-@media (min-width: 768px) {
+@media (min-width: 600px) {
   .griglia-cards {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 
-@media (min-width: 1280px) {
+@media (min-width: 1024px) {
   .griglia-cards {
-    grid-template-columns: repeat(3, 1fr);
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -124,7 +182,8 @@ h1, h2, h3 {
   background-color: var(--bg-superficie);
   color: var(--testo-principale);
   border: 1px solid var(--bordo);
-  padding: 1rem;
+  padding: 1.15rem;
+  min-width: 0;
 }
 
 .footer-sito {
@@ -133,4 +192,18 @@ h1, h2, h3 {
   background-color: var(--bg-superficie);
   color: var(--testo-secondario);
   font-size: 0.9rem;
+}
+
+@media (max-width: 360px) {
+  .nav-principale {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: start;
+    gap: 0.35rem;
+  }
+
+  .nav-voce--centro,
+  .nav-voce--destra {
+    justify-self: start;
+    text-align: left;
+  }
 }

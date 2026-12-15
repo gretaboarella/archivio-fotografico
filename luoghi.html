@@ -6,7 +6,7 @@
   <title>Luoghi — Rullini e Paesaggi di Viaggio</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="stile.css">
 </head>
 <body>
@@ -20,11 +20,16 @@
 
   <main class="contenitore">
     <h1>Luoghi, coordinate e opere</h1>
-    <p>Rimandi geografici ai luoghi in cui sono state scattate le fotografie e alle opere incontrate.</p>
+    <p>Rimandi geografici ai luoghi in cui sono state scattate le fotografie e alle opere incontrate lungo i percorsi.</p>
+
+    <section id="sezione-mappa" aria-labelledby="titolo-mappa">
+      <h2 id="titolo-mappa">Mappa dei luoghi fotografati</h2>
+      <div id="stato-mappa" role="status" aria-live="polite">Caricamento mappa e tappe...</div>
+      <div id="mappa-contenitore"></div>
+    </section>
 
     <section id="sezione-luoghi" aria-labelledby="titolo-luoghi">
-      <h2 id="titolo-luoghi">Mappa e tappe</h2>
-      <div id="mappa-contenitore"></div>
+      <h2 id="titolo-luoghi">Tappe e opere</h2>
       <div id="elenco-luoghi" class="griglia-cards"></div>
     </section>
   </main>
