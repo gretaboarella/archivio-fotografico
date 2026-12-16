@@ -43,6 +43,17 @@
     </section>
   </main>
 
+  <button
+    id="torna-su"
+    type="button"
+    class="torna-su"
+    aria-label="Torna all'inizio della pagina"
+    hidden
+  >
+    <span class="torna-su__freccia" aria-hidden="true">↑</span>
+    <span class="torna-su__testo">Torna su</span>
+  </button>
+
   <div id="lightbox-foto" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-titolo" hidden>
     <div class="lightbox__dialogo">
       <div class="lightbox__barra">
@@ -53,7 +64,10 @@
       </div>
       <figure class="lightbox__figura">
         <img id="lightbox-immagine" class="lightbox__immagine" src="" alt="">
-        <figcaption id="lightbox-titolo" class="lightbox__didascalia"></figcaption>
+        <figcaption class="lightbox__didascalia">
+          <span id="lightbox-titolo" class="lightbox__titolo"></span>
+          <span id="lightbox-fonte" class="lightbox__fonte"></span>
+        </figcaption>
       </figure>
     </div>
   </div>

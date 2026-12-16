@@ -49,3 +49,19 @@ Aggiornare la palette colori riassuntiva del rullino nella pagina dell'archivio 
 ## Stato attuale
 - Layout, stili e script della palette nella pagina archivio (`index.html`, `stile.css`, `app.js`) aggiornati e pronti per il commit.
 - Prossimi passi pianificati: sviluppo di `about.html` e `luoghi.html`.
+
+# Resoconto 3 — Pagina luoghi e sistemazione archivio
+
+## Mappa CARTO
+- Ripristinata la configurazione iniziale della mappa prima delle modifiche allo stile.
+- Impostato l'endpoint CARTO raster **`voyager`** (`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5r86_1_80308d2517416f0f024637b1`) con chiave API `cb1_5r86_1_80308d2517416f0f024637b1`, risolvendo i `404 Not Found` legati a `positron`.
+- Aggiornato `app.js` con tile layer CARTO `voyager` e log degli errori di caricamento tile.
+
+## Paginazione dei luoghi e tasti avanti/indietro
+- Sostituita la lista verticale lunga dei luoghi per città in `app.js` con una vista paginata e pulsanti **Indietro / Avanti**, indicatore `1 / N` e calcolo degli elementi per pagina in base all'altezza del riquadro mappa.
+- Collegata la selezione di marker/scatti alla pagina corrispondente della lista e aggiunto il ricalcolo su `resize`.
+- Aggiornato `stile.css` per allineare l'altezza del pannello luoghi alla mappa e far comparire i tasti anche sul browser esterno oltre che nell'anteprima di VS Code.
+
+## Compattazione dell'altezza di mappa e colonna laterale
+- Pulite le regole CSS duplicate in coda a `stile.css` e ridotta l'altezza eccessiva di mappe e colonna laterale.
+- Consegnato `stile.css` aggiornato con mappe più compatte (`290px` per città, `330px` generale su desktop) e colonna luoghi allineata in altezza (`304px`) con i pulsanti di navigazione.

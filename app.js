@@ -1,31 +1,65 @@
 const CSV_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQm12pPzScG-DoaaIGnzmQCciNq3YiG10_OqV099_v2ErHCZpp5ZSsH7XXzBOI7cpk2fLPzu0qfwwPc/pub?gid=0&single=true&output=csv";
 
+const CARTO_TILE_URL =
+  "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5r86_1_80308d2517416f0f024637b1";
+
 const PALETTE_FALLBACK_RULLINO = ["#1E1E24", "#5A5C63", "#A6A8AE", "#FFFFF5"];
+const DIMENSIONE_LOTTO_GRIGLIA = 6;
+const RITARDO_LOTTO_MS = 90;
+const CONCORRENZA_ANALISI_PALETTE = 4;
 
 const statoArchivio = {
   elementi: [],
   aperte: new Set(),
   ultimoNumeroColonne: null,
-  elementoRitornoLightbox: null
+  elementoRitornoLightbox: null,
+  caricamentoSessioneId: 0
 };
 
 let scrollHeaderRafId = null;
 let resizeRafId = null;
 let statoPaletteTimerId = null;
+let mappaGeneraleLuoghi = null;
+let layerGeneraleLuoghi = null;
+const istanzeMappeCitta = [];
 
-function aggiornaHeaderScroll() {
-  scrollHeaderRafId = null;
-  const header = document.querySelector("header");
-  if (!header) return;
-
-  const sogliaScroll = 40;
-  header.classList.toggle("is-scrolled", window.scrollY > sogliaScroll);
+function calcolaSogliaTornaSu() {
+  const griglia = document.getElementById("lista-archivio");
+  if (griglia) {
+    const topGriglia = griglia.getBoundingClientRect().top + window.scrollY;
+    return Math.max(380, Math.round(topGriglia + 220));
+  }
+  return 320;
 }
 
-function schedulaHeaderScroll() {
+function aggiornaScrollUI() {
+  scrollHeaderRafId = null;
+  const header = document.querySelector("header");
+  if (header) {
+    const sogliaScroll = 40;
+    header.classList.toggle("is-scrolled", window.scrollY > sogliaScroll);
+  }
+
+  const btnTornaSu = document.getElementById("torna-su");
+  if (btnTornaSu) {
+    const mostra = window.scrollY > calcolaSogliaTornaSu();
+    btnTornaSu.hidden = !mostra;
+  }
+}
+
+function schedulaScrollUI() {
   if (scrollHeaderRafId !== null) return;
-  scrollHeaderRafId = requestAnimationFrame(aggiornaHeaderScroll);
+  scrollHeaderRafId = requestAnimationFrame(aggiornaScrollUI);
+}
+
+function tornaInCima() {
+  const riduciMovimento =
+    window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  window.scrollTo({
+    top: 0,
+    behavior: riduciMovimento ? "auto" : "smooth"
+  });
 }
 
 function calcolaNumeroColonne() {
@@ -238,7 +272,7 @@ function renderPaletteRullino(hexList, notaStato = "") {
   impostaStatoPalette(notaStato);
 }
 
-async function aggiornaPaletteRullino(recordValidi) {
+async function aggiornaPaletteRullino(recordValidi, sessioneId) {
   if (!Array.isArray(recordValidi) || recordValidi.length === 0) {
     renderPaletteRullino(PALETTE_FALLBACK_RULLINO);
     return;
@@ -246,11 +280,30 @@ async function aggiornaPaletteRullino(recordValidi) {
 
   renderPaletteRullino(PALETTE_FALLBACK_RULLINO, "Analisi...");
 
-  const risultati = await Promise.all(
-    recordValidi.map((foto) => estraiBucketColoriDaImmagine(foto.immagine))
-  );
+  const estrattiValidi = [];
 
-  const estrattiValidi = risultati.filter((b) => b.length > 0);
+  for (let i = 0; i < recordValidi.length; i += CONCORRENZA_ANALISI_PALETTE) {
+    if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
+
+    const blocco = recordValidi.slice(i, i + CONCORRENZA_ANALISI_PALETTE);
+    const risultatiBlocco = await Promise.all(
+      blocco.map((foto) => estraiBucketColoriDaImmagine(foto.immagine))
+    );
+
+    if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
+
+    risultatiBlocco.forEach((b) => {
+      if (b.length > 0) estrattiValidi.push(b);
+    });
+
+    if (estrattiValidi.length > 0) {
+      const parziale = calcolaPaletteRiassuntivaRullino(estrattiValidi, 4);
+      renderPaletteRullino(parziale, "Analisi...");
+    }
+  }
+
+  if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
+
   if (estrattiValidi.length === 0) {
     renderPaletteRullino(PALETTE_FALLBACK_RULLINO);
     return;
@@ -264,6 +317,7 @@ function apriLightbox(foto, triggerEl) {
   const lightbox = document.getElementById("lightbox-foto");
   const imgEl = document.getElementById("lightbox-immagine");
   const titoloEl = document.getElementById("lightbox-titolo");
+  const fonteEl = document.getElementById("lightbox-fonte");
   const metaEl = document.getElementById("lightbox-meta");
   const btnChiudi = document.getElementById("lightbox-chiudi");
 
@@ -276,10 +330,16 @@ function apriLightbox(foto, triggerEl) {
 
   titoloEl.textContent = foto.titolo || foto.id || "Senza titolo";
 
+  const fonte = foto.fonte || "";
+  if (fonteEl) {
+    fonteEl.textContent = fonte;
+  }
+
+  const metodo = foto.metodo || "";
   const partiMeta = [
     foto.id ? `Foto ${foto.id}` : "",
     foto.luogo || "",
-    foto.rullino || ""
+    metodo
   ].filter(Boolean);
   metaEl.textContent = partiMeta.join(" · ");
 
@@ -294,6 +354,7 @@ function apriLightbox(foto, triggerEl) {
 function chiudiLightbox() {
   const lightbox = document.getElementById("lightbox-foto");
   const imgEl = document.getElementById("lightbox-immagine");
+  const fonteEl = document.getElementById("lightbox-fonte");
 
   if (!lightbox || lightbox.hidden) return;
 
@@ -303,6 +364,10 @@ function chiudiLightbox() {
   if (imgEl) {
     imgEl.src = "";
     imgEl.alt = "";
+  }
+
+  if (fonteEl) {
+    fonteEl.textContent = "";
   }
 
   const ritorno = statoArchivio.elementoRitornoLightbox;
@@ -354,7 +419,7 @@ function parseCSV(testoCSV) {
 
   if (righe.length < 2) return [];
 
-  const intestazioni = righe[0].map((h) => h.trim());
+  const intestazioni = righe[0].map((h) => h.trim().toLowerCase());
   return righe
     .slice(1)
     .filter((celle) => celle.some((cella) => cella !== ""))
@@ -450,16 +515,16 @@ function creaCardEspansa(item) {
   const dl = document.createElement("dl");
   dl.className = "card-espansa__dati";
   dl.appendChild(creaRigaDato("Luogo", foto.luogo || "Non specificato"));
-  dl.appendChild(creaRigaDato("Rullino", foto.rullino || "Non specificato"));
+  dl.appendChild(creaRigaDato("Metodo", foto.metodo || "Non specificato"));
 
-  if (foto.latitudine && foto.longitudine) {
-    dl.appendChild(creaRigaDato("Coordinate", `${foto.latitudine}, ${foto.longitudine}`));
+  const lat = (foto.latitudine || "").replace(",", ".").trim();
+  const lon = (foto.longitudine || "").replace(",", ".").trim();
+  if (lat && lon) {
+    dl.appendChild(creaRigaDato("Coordinate", `${lat}, ${lon}`));
   }
-  if (foto.opera) {
-    dl.appendChild(creaRigaDato("Opera", foto.opera));
-  }
-  if (foto.fonte_licenza) {
-    dl.appendChild(creaRigaDato("Fonte / Licenza", foto.fonte_licenza));
+
+  if (foto.fonte) {
+    dl.appendChild(creaRigaDato("Fonte", foto.fonte));
   }
 
   corpo.appendChild(dl);
@@ -494,6 +559,22 @@ function sincronizzaStatoSlot(item) {
   }
 }
 
+function costruisciStrutturaColonne(listaEl, numColonne) {
+  const colonneEl = [];
+  for (let c = 0; c < numColonne; c++) {
+    const col = document.createElement("div");
+    col.className = "colonna-archivio";
+    colonneEl.push(col);
+  }
+
+  const frammento = document.createDocumentFragment();
+  colonneEl.forEach((col) => frammento.appendChild(col));
+
+  listaEl.innerHTML = "";
+  listaEl.appendChild(frammento);
+  return colonneEl;
+}
+
 function distribuisciInColonne(forzaRidistribuzione = false) {
   const listaEl = document.getElementById("lista-archivio");
   if (!listaEl || statoArchivio.elementi.length === 0) return;
@@ -504,25 +585,49 @@ function distribuisciInColonne(forzaRidistribuzione = false) {
   }
   statoArchivio.ultimoNumeroColonne = numColonne;
 
-  const colonneEl = [];
-  for (let c = 0; c < numColonne; c++) {
-    const col = document.createElement("div");
-    col.className = "colonna-archivio";
-    colonneEl.push(col);
-  }
+  const colonneEl = costruisciStrutturaColonne(listaEl, numColonne);
 
-  // Distribuzione ordinata per colonne: 0, 1, 2, 0, 1, 2...
   statoArchivio.elementi.forEach((item, idx) => {
+    if (!item.montato) return;
     const indiceColonna = idx % numColonne;
     sincronizzaStatoSlot(item);
     colonneEl[indiceColonna].appendChild(item.slotEl);
   });
+}
 
-  const frammento = document.createDocumentFragment();
-  colonneEl.forEach((col) => frammento.appendChild(col));
+function montaElementiALotti(sessioneId) {
+  const listaEl = document.getElementById("lista-archivio");
+  if (!listaEl || statoArchivio.elementi.length === 0) return;
 
-  listaEl.innerHTML = "";
-  listaEl.appendChild(frammento);
+  const numColonne = calcolaNumeroColonne();
+  statoArchivio.ultimoNumeroColonne = numColonne;
+  const colonneEl = costruisciStrutturaColonne(listaEl, numColonne);
+
+  let cursore = 0;
+
+  function inserisciProssimoLotto() {
+    if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
+
+    const fine = Math.min(cursore + DIMENSIONE_LOTTO_GRIGLIA, statoArchivio.elementi.length);
+    for (let idx = cursore; idx < fine; idx++) {
+      const item = statoArchivio.elementi[idx];
+      item.montato = true;
+      sincronizzaStatoSlot(item);
+      colonneEl[idx % numColonne].appendChild(item.slotEl);
+    }
+
+    cursore = fine;
+    aggiornaScrollUI();
+
+    if (cursore < statoArchivio.elementi.length) {
+      setTimeout(() => {
+        if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
+        requestAnimationFrame(inserisciProssimoLotto);
+      }, RITARDO_LOTTO_MS);
+    }
+  }
+
+  requestAnimationFrame(inserisciProssimoLotto);
 }
 
 function creaElementoArchivio(foto, indice) {
@@ -543,6 +648,7 @@ function creaElementoArchivio(foto, indice) {
   img.src = foto.immagine;
   img.alt = foto.alt_testo || foto.titolo || "Fotografia d'archivio";
   img.loading = "lazy";
+  img.decoding = "async";
 
   bottone.appendChild(img);
 
@@ -552,7 +658,8 @@ function creaElementoArchivio(foto, indice) {
     chiave,
     slotEl,
     bottone,
-    cardEl: null
+    cardEl: null,
+    montato: false
   };
 
   bottone.addEventListener("pointerdown", () => {
@@ -584,6 +691,7 @@ async function caricaArchivio() {
 
   if (!statoEl || !listaEl) return;
 
+  const sessioneId = ++statoArchivio.caricamentoSessioneId;
   statoArchivio.aperte.clear();
   statoArchivio.elementi = [];
   statoArchivio.ultimoNumeroColonne = null;
@@ -601,6 +709,8 @@ async function caricaArchivio() {
     }
 
     const testoCSV = await risposta.text();
+    if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
+
     const recordValidi = parseCSV(testoCSV).filter(
       (item) => item.immagine && (item.titolo || item.id)
     );
@@ -614,9 +724,10 @@ async function caricaArchivio() {
     // 2. Stato: dati
     statoEl.textContent = "";
     statoArchivio.elementi = recordValidi.map((foto, idx) => creaElementoArchivio(foto, idx));
-    distribuisciInColonne(true);
-    aggiornaPaletteRullino(recordValidi);
+    montaElementiALotti(sessioneId);
+    aggiornaPaletteRullino(recordValidi, sessioneId);
   } catch (errore) {
+    if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
     // 4. Stato: errore
     listaEl.innerHTML = "";
     statoEl.textContent =
@@ -625,8 +736,439 @@ async function caricaArchivio() {
   }
 }
 
+/* ==========================================================================
+   Logica Luoghi e Mappe (mappa generale + mappe per città)
+   ========================================================================== */
+
+function determinaCittaLuoghi(foto) {
+  const cittaColonna = (foto["città"] || foto.citta || "").trim();
+  if (cittaColonna) return cittaColonna;
+
+  const luogo = (foto.luogo || "").trim();
+  return luogo || "Altro luogo";
+}
+
+function estraiScattiGeolocalizzati(records) {
+  return records
+    .map((foto, idx) => {
+      const lat = parseFloat((foto.latitudine || "").replace(",", ".").trim());
+      const lon = parseFloat((foto.longitudine || "").replace(",", ".").trim());
+      if (Number.isNaN(lat) || Number.isNaN(lon)) return null;
+
+      const luogo = (foto.luogo || "").trim() || "Luogo senza nome";
+      const citta = determinaCittaLuoghi(foto);
+
+      return {
+        chiave: foto.id ? `${foto.id}-${idx}` : `scatto-${idx}`,
+        id: foto.id || "",
+        titolo: foto.titolo || foto.id || "Senza titolo",
+        luogo,
+        citta,
+        lat,
+        lon,
+        immagine: foto.immagine || ""
+      };
+    })
+    .filter(Boolean);
+}
+
+function raggruppaScattiPerCitta(scatti) {
+  const perCitta = new Map();
+
+  scatti.forEach((scatto) => {
+    if (!perCitta.has(scatto.citta)) {
+      perCitta.set(scatto.citta, []);
+    }
+    perCitta.get(scatto.citta).push(scatto);
+  });
+
+  return Array.from(perCitta.entries()).map(([citta, foto]) => ({
+    citta,
+    slug: citta
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, ""),
+    foto
+  }));
+}
+
+function creaUrlGoogleMapsLuoghi(lat, lon) {
+  return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lon}`)}`;
+}
+
+function escapeHtmlLuoghi(testo) {
+  return String(testo)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
+function creaTileLayerLuoghi() {
+  const layer = L.tileLayer(CARTO_TILE_URL, {
+    attribution: "&copy; OpenStreetMap contributors &copy; CARTO",
+    maxZoom: 19
+  });
+
+  layer.on("tileerror", (err) => {
+    console.error("Errore caricamento tile CARTO:", err);
+  });
+
+  return layer;
+}
+
+function aggiornaBoxDettaglioLuogo(boxEl, titolo, meta, lat, lon) {
+  if (!boxEl) return;
+  boxEl.hidden = false;
+  boxEl.innerHTML = `
+    <div>
+      <h3 class="dettaglio-luogo__titolo">${escapeHtmlLuoghi(titolo)}</h3>
+      <p class="dettaglio-luogo__meta">${escapeHtmlLuoghi(meta)} · ${lat.toFixed(4)}, ${lon.toFixed(4)}</p>
+    </div>
+    <a
+      class="dettaglio-luogo__link"
+      href="${creaUrlGoogleMapsLuoghi(lat, lon)}"
+      target="_blank"
+      rel="noopener noreferrer"
+    >
+      Apri su Google Maps ↗
+    </a>
+  `;
+}
+
+function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
+  const container = document.getElementById("mappa-generale");
+  const conteggioEl = document.getElementById("conteggio-generale");
+  const dettaglioBox = document.getElementById("dettaglio-generale");
+
+  if (!container || typeof L === "undefined") return;
+
+  if (conteggioEl) {
+    conteggioEl.textContent = `${gruppiCitta.length} ${
+      gruppiCitta.length === 1 ? "città" : "città"
+    } · ${tuttiScatti.length} ${tuttiScatti.length === 1 ? "foto" : "foto"}`;
+  }
+
+  if (!mappaGeneraleLuoghi) {
+    mappaGeneraleLuoghi = L.map("mappa-generale", { scrollWheelZoom: false });
+    creaTileLayerLuoghi().addTo(mappaGeneraleLuoghi);
+    layerGeneraleLuoghi = L.layerGroup().addTo(mappaGeneraleLuoghi);
+  }
+
+  layerGeneraleLuoghi.clearLayers();
+  const bounds = [];
+
+  const perPunto = new Map();
+  tuttiScatti.forEach((s) => {
+    const chiavePunto = `${s.citta.toLowerCase()}|${s.luogo.toLowerCase()}|${s.lat.toFixed(4)}|${s.lon.toFixed(4)}`;
+    if (!perPunto.has(chiavePunto)) {
+      perPunto.set(chiavePunto, {
+        luogo: s.luogo,
+        citta: s.citta,
+        lat: s.lat,
+        lon: s.lon,
+        foto: []
+      });
+    }
+    perPunto.get(chiavePunto).foto.push(s);
+  });
+
+  perPunto.forEach((punto) => {
+    const marker = L.circleMarker([punto.lat, punto.lon], {
+      radius: 8,
+      color: "#1e1e24",
+      weight: 2,
+      fillColor: "#1e1e24",
+      fillOpacity: 0.88
+    });
+
+    marker.bindPopup(`
+      <span class="popup-titolo">${escapeHtmlLuoghi(punto.luogo)}</span>
+      <span class="popup-meta">${escapeHtmlLuoghi(punto.citta)} · ${punto.foto.length} ${
+        punto.foto.length === 1 ? "foto" : "foto"
+      }</span>
+    `);
+
+    marker.on("click", () => {
+      aggiornaBoxDettaglioLuogo(
+        dettaglioBox,
+        punto.luogo,
+        `${punto.citta} · ${punto.foto.length} ${punto.foto.length === 1 ? "foto" : "foto"}`,
+        punto.lat,
+        punto.lon
+      );
+    });
+
+    marker.addTo(layerGeneraleLuoghi);
+    bounds.push([punto.lat, punto.lon]);
+  });
+
+  if (bounds.length > 0) {
+    mappaGeneraleLuoghi.fitBounds(bounds, { padding: [36, 36], maxZoom: 15 });
+  } else {
+    mappaGeneraleLuoghi.setView([50.0865, 14.415], 13);
+  }
+
+  setTimeout(() => {
+    if (mappaGeneraleLuoghi) mappaGeneraleLuoghi.invalidateSize();
+  }, 150);
+}
+
+function costruisciSezioniCittaLuoghi(gruppiCitta) {
+  const contenitoreSezioni = document.getElementById("sezioni-citta");
+  if (!contenitoreSezioni || typeof L === "undefined") return;
+
+  istanzeMappeCitta.forEach((m) => m.remove());
+  istanzeMappeCitta.length = 0;
+  contenitoreSezioni.innerHTML = "";
+
+  gruppiCitta.forEach((gruppo, idxCitta) => {
+    const blocco = document.createElement("article");
+    blocco.className = "blocco-citta";
+
+    const idMappa = `mappa-citta-${gruppo.slug || idxCitta}`;
+    const idDettaglio = `dettaglio-citta-${gruppo.slug || idxCitta}`;
+
+    blocco.innerHTML = `
+      <div class="intestazione-sezione-mappa">
+        <h2>${escapeHtmlLuoghi(gruppo.citta)}</h2>
+        <span class="meta-mappa">${gruppo.foto.length} ${
+          gruppo.foto.length === 1 ? "foto geolocalizzata" : "foto geolocalizzate"
+        }</span>
+      </div>
+      <div class="layout-citta">
+        <div class="mappa-pannello">
+          <div
+            id="${idMappa}"
+            class="mappa-archivio"
+            aria-label="Mappa delle fotografie di ${escapeHtmlLuoghi(gruppo.citta)}"
+          ></div>
+          <div id="${idDettaglio}" class="dettaglio-luogo" hidden></div>
+        </div>
+        <div class="colonna-luoghi-pannello">
+          <ul
+            class="lista-scatti-citta lista-scatti-citta--paginata"
+            aria-label="Fotografie di ${escapeHtmlLuoghi(gruppo.citta)}"
+          ></ul>
+          <div class="navigazione-colonne-luoghi">
+            <button type="button" class="btn-colonna-luoghi btn-colonna-prev" aria-label="Colonna precedente di luoghi">
+              ← Indietro
+            </button>
+            <span class="indicatore-colonna-luoghi" aria-live="polite">1 / 1</span>
+            <button type="button" class="btn-colonna-luoghi btn-colonna-next" aria-label="Colonna successiva di luoghi">
+              Avanti →
+            </button>
+          </div>
+        </div>
+      </div>
+    `;
+
+    contenitoreSezioni.appendChild(blocco);
+
+    const mappaCitta = L.map(idMappa, { scrollWheelZoom: false });
+    istanzeMappeCitta.push(mappaCitta);
+    creaTileLayerLuoghi().addTo(mappaCitta);
+
+    const listaEl = blocco.querySelector(".lista-scatti-citta");
+    const dettaglioEl = blocco.querySelector(`#${idDettaglio}`);
+    const btnPrev = blocco.querySelector(".btn-colonna-prev");
+    const btnNext = blocco.querySelector(".btn-colonna-next");
+    const indicatoreEl = blocco.querySelector(".indicatore-colonna-luoghi");
+
+    const markerMap = new Map();
+    const bounds = [];
+    const elementiBottoni = [];
+
+    let paginaCorrente = 0;
+    let elementiPerPagina = 5;
+
+    function calcolaElementiPerPagina() {
+      const mappaEl = document.getElementById(idMappa);
+      const rettangolo = mappaEl ? mappaEl.getBoundingClientRect() : null;
+      const altezzaMappa = rettangolo && rettangolo.height > 100 ? rettangolo.height : 420;
+      const altezzaStimataVoce = 68;
+      return Math.max(2, Math.floor((altezzaMappa - 16) / altezzaStimataVoce));
+    }
+
+    function aggiornaPaginaLuoghi() {
+      elementiPerPagina = calcolaElementiPerPagina();
+      const totalePagine = Math.max(1, Math.ceil(elementiBottoni.length / elementiPerPagina));
+
+      if (paginaCorrente >= totalePagine) {
+        paginaCorrente = totalePagine - 1;
+      }
+      if (paginaCorrente < 0) {
+        paginaCorrente = 0;
+      }
+
+      const inizio = paginaCorrente * elementiPerPagina;
+      const fine = inizio + elementiPerPagina;
+
+      elementiBottoni.forEach((li, idx) => {
+        li.hidden = idx < inizio || idx >= fine;
+      });
+
+      if (indicatoreEl) {
+        indicatoreEl.textContent = `${paginaCorrente + 1} / ${totalePagine}`;
+      }
+      if (btnPrev) {
+        btnPrev.disabled = paginaCorrente <= 0;
+      }
+      if (btnNext) {
+        btnNext.disabled = paginaCorrente >= totalePagine - 1;
+      }
+    }
+
+    if (btnPrev) {
+      btnPrev.addEventListener("click", () => {
+        paginaCorrente -= 1;
+        aggiornaPaginaLuoghi();
+      });
+    }
+
+    if (btnNext) {
+      btnNext.addEventListener("click", () => {
+        paginaCorrente += 1;
+        aggiornaPaginaLuoghi();
+      });
+    }
+
+    function attivaScatto(scatto, centra) {
+      const idxScatto = gruppo.foto.findIndex((f) => f.chiave === scatto.chiave);
+      if (idxScatto >= 0) {
+        elementiPerPagina = calcolaElementiPerPagina();
+        paginaCorrente = Math.floor(idxScatto / elementiPerPagina);
+        aggiornaPaginaLuoghi();
+      }
+
+      listaEl.querySelectorAll(".scatto-bottone").forEach((btn) => {
+        const attivo = btn.dataset.chiave === scatto.chiave;
+        btn.classList.toggle("is-attivo", attivo);
+        btn.setAttribute("aria-pressed", attivo ? "true" : "false");
+      });
+
+      const etichettaFoto = scatto.id ? `${scatto.id} — ${scatto.titolo}` : scatto.titolo;
+      aggiornaBoxDettaglioLuogo(dettaglioEl, etichettaFoto, scatto.luogo, scatto.lat, scatto.lon);
+
+      if (centra) {
+        mappaCitta.flyTo([scatto.lat, scatto.lon], 16, { duration: 0.55 });
+      }
+
+      const m = markerMap.get(scatto.chiave);
+      if (m) m.openPopup();
+    }
+
+    gruppo.foto.forEach((scatto) => {
+      const marker = L.circleMarker([scatto.lat, scatto.lon], {
+        radius: 7,
+        color: "#1e1e24",
+        weight: 2,
+        fillColor: "#1e1e24",
+        fillOpacity: 0.88
+      });
+
+      marker.bindPopup(`
+        <span class="popup-titolo">${escapeHtmlLuoghi(
+          scatto.id ? `${scatto.id} — ${scatto.titolo}` : scatto.titolo
+        )}</span>
+        <span class="popup-meta">${escapeHtmlLuoghi(scatto.luogo)}</span>
+      `);
+
+      marker.on("click", () => attivaScatto(scatto, false));
+      marker.addTo(mappaCitta);
+      markerMap.set(scatto.chiave, marker);
+      bounds.push([scatto.lat, scatto.lon]);
+
+      const li = document.createElement("li");
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "scatto-bottone";
+      btn.dataset.chiave = scatto.chiave;
+      btn.setAttribute("aria-pressed", "false");
+
+      const titoloSpan = document.createElement("span");
+      titoloSpan.className = "scatto-bottone__titolo";
+      titoloSpan.textContent = scatto.id ? `${scatto.id} — ${scatto.titolo}` : scatto.titolo;
+
+      const luogoSpan = document.createElement("span");
+      luogoSpan.className = "scatto-bottone__luogo";
+      luogoSpan.textContent = `${scatto.luogo} · ${scatto.lat.toFixed(4)}, ${scatto.lon.toFixed(4)}`;
+
+      btn.appendChild(titoloSpan);
+      btn.appendChild(luogoSpan);
+      btn.addEventListener("click", () => attivaScatto(scatto, true));
+
+      li.appendChild(btn);
+      listaEl.appendChild(li);
+      elementiBottoni.push(li);
+    });
+
+    if (bounds.length > 0) {
+      mappaCitta.fitBounds(bounds, { padding: [32, 32], maxZoom: 16 });
+    }
+
+    setTimeout(() => {
+      mappaCitta.invalidateSize();
+      aggiornaPaginaLuoghi();
+    }, 150);
+
+    window.addEventListener("resize", () => {
+      aggiornaPaginaLuoghi();
+    });
+  });
+}
+
+async function inizializzaPaginaLuoghi(tentativo = 0) {
+  const statoEl = document.getElementById("stato-luoghi");
+  const haMappe =
+    Boolean(document.getElementById("mappa-generale")) ||
+    Boolean(document.getElementById("sezioni-citta"));
+
+  if (!haMappe || !statoEl) return;
+
+  if (typeof L === "undefined") {
+    if (tentativo < 20) {
+      setTimeout(() => inizializzaPaginaLuoghi(tentativo + 1), 100);
+      return;
+    }
+    statoEl.textContent = "Libreria delle mappe non disponibile.";
+    return;
+  }
+
+  statoEl.textContent = "Caricamento delle coordinate dal foglio in corso...";
+
+  try {
+    const risposta = await fetch(CSV_URL);
+    if (!risposta.ok) {
+      throw new Error(`Errore HTTP ${risposta.status}`);
+    }
+
+    const testoCSV = await risposta.text();
+    const records = parseCSV(testoCSV);
+    const scatti = estraiScattiGeolocalizzati(records);
+
+    if (scatti.length === 0) {
+      statoEl.textContent = "Nessuna fotografia con coordinate valide trovata nel foglio.";
+      return;
+    }
+
+    const gruppiCitta = raggruppaScattiPerCitta(scatti);
+    statoEl.textContent = "";
+    inizializzaMappaGeneraleLuoghi(gruppiCitta, scatti);
+    costruisciSezioniCittaLuoghi(gruppiCitta);
+  } catch (err) {
+    console.error("Errore caricamento mappe luoghi:", err);
+    statoEl.textContent = "Non è stato possibile caricare le mappe in questo momento.";
+  }
+}
+
 document.addEventListener("DOMContentLoaded", () => {
-  aggiornaHeaderScroll();
+  aggiornaScrollUI();
+
+  const btnTornaSu = document.getElementById("torna-su");
+  if (btnTornaSu) {
+    btnTornaSu.addEventListener("click", tornaInCima);
+  }
 
   const btnChiudiTutte = document.getElementById("chiudi-tutte-schede");
   if (btnChiudiTutte) {
@@ -655,14 +1197,18 @@ document.addEventListener("DOMContentLoaded", () => {
   });
 
   caricaArchivio();
+  inizializzaPaginaLuoghi();
 
   window.addEventListener("resize", () => {
     if (resizeRafId !== null) return;
     resizeRafId = requestAnimationFrame(() => {
       resizeRafId = null;
       distribuisciInColonne(false);
+      aggiornaScrollUI();
+      if (mappaGeneraleLuoghi) mappaGeneraleLuoghi.invalidateSize();
+      istanzeMappeCitta.forEach((m) => m.invalidateSize());
     });
   });
 });
 
-window.addEventListener("scroll", schedulaHeaderScroll, { passive: true });
+window.addEventListener("scroll", schedulaScrollUI, { passive: true });
