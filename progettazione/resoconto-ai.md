@@ -1,4 +1,6 @@
-## Sessione 1
+# Resoconto delle sessioni — Archivio fotografico di viaggio
+
+## Sessione 1 — Impostazione del progetto, architettura HTML/CSS/JS e GitHub Pages
 
 ### Che cosa è stato chiesto
 - Lettura e riassunto dei requisiti del progetto d'esame *Ipermedia e AI* dal PDF di consegna.
@@ -19,49 +21,79 @@
 - Allineati i percorsi dei file (`stile.css`, `app.js`, `README.md`, `dati/SCHEMA.md`, `progettazione/`) con i riferimenti negli HTML.
 - Risolto il blocco di `position: sticky` sull'header sostituendo `overflow-x: hidden` su `html, body` con `overflow-x: clip` su `body` e mantenendo `html` libero.
 
+---
 
 ## Sessione 2 — Integrazione foglio Google CSV, caricamento foto e griglia multi-card
 
-### Attività svolte
-- **Collegamento al foglio Google e parsing CSV (`app.js`)**: configurata la fonte dati tramite Google Sheets pubblicato in formato CSV (`archivio-fotografico`, scheda `fotografie`) con campi strutturati (`id`, `titolo`, `rullino`, `luogo`, `latitudine`, `longitudine`, `opera`, `immagine`, `alt_testo`, `fonte_licenza`) e implementato il parser CSV lato client con gestione dei quattro stati dell'interfaccia (caricamento, dati presenti, nessun dato, errore).
-- **Interazione con le fotografie e schede informative espansive**: implementata l'apertura di schede informative per ogni fotografia dell'archivio, consentendo l'apertura simultanea di più card e la chiusura individuale tramite pulsante dedicato.
-- **Risoluzione dei bug di layout e delle spaziature multi-card (`index.html`, `stile.css`, `app.js`)**:
-  - Superati i limiti dei calcoli manuali di spostamento su CSS Grid (che causavano sovrapposizioni, buchi quando si aprivano schede in ordine non sequenziale e spaziature disomogenee nella stessa colonna).
-  - Riorganizzata la griglia dell'archivio in colonne verticali indipendenti (`.griglia-colonne` e `.colonna-archivio`, responsive a 1, 2 e 3 colonne) con spaziatura uniforme (`--spazio-colonna: 20px`) e inserimento della card espansa direttamente nel flusso della colonna.
-  - Ridotti i ricalcoli ridondanti e sistemato il wrapping dei campi testuali lunghi (come fonte/licenza e coordinate) affinché non sforino dai bordi della scheda anche con più card aperte contemporaneamente.
+### Che cosa è stato chiesto
+- Collegare l'archivio fotografico a un foglio Google pubblicato come CSV con gestione completa dei quattro stati dell'interfaccia e apertura di schede informative per le fotografie.
 
-### Prossimi interventi pianificati
-- Verificare e uniformare la scalatura responsiva delle immagini al ridursi della viewport (evitando ritagli indesiderati).
-- Aggiungere un pulsante per chiudere tutte le schede aperte contemporaneamente.
-- Introdurre una modalità per visualizzare la fotografia ingrandita.
-- Proseguire con la realizzazione e l'integrazione di `about.html` e `luoghi.html`.
+### Che cosa è stato usato, modificato o scartato
+- **Usato:** fetch HTTP verso il CSV pubblicato di Google Sheets (`archivio-fotografico`, scheda `fotografie`), parser CSV lato client in `app.js`, griglia a colonne verticali indipendenti (`.griglia-colonne` e `.colonna-archivio`) con spaziatura uniforme (`--spazio-colonna: 20px`).
+- **Modificato:** implementata la lettura e il parsing dei campi (`id`, `titolo`, `rullino`, `luogo`, `latitudine`, `longitudine`, `opera`, `immagine`, `alt_testo`, `fonte_licenza`), la gestione dei quattro stati (*caricamento*, *dati presenti*, *nessun dato*, *errore*) e l'apertura simultanea di più schede espanse inserite direttamente nel flusso della colonna.
+- **Scartato:** calcoli manuali di spostamento su CSS Grid.
 
-# Resoconto 3 — Archivio fotografico (Praga)
+### Come è stato verificato
+- Verifica del comportamento con aperture multiple di card in ordine non sequenziale, ridimensionamento della viewport e wrapping dei testi lunghi (coordinate, fonte/licenza).
 
-## Obiettivo
-Aggiornare la palette colori riassuntiva del rullino nella pagina dell'archivio (`index.html`, `stile.css`, `app.js`), definendo disposizione, proporzioni, tipografia e stile del riquadro.
+### Quali problemi sono stati risolti
+- Eliminati sovrapposizioni, buchi e spaziature disomogenee nella stessa colonna durante l'apertura di più schede.
+- Sistemato il wrapping dei campi testuali lunghi per evitare fuoriuscite dai bordi della scheda.
 
-## Modifiche principali
-- **Posizionamento e struttura:** i campioni colore sono stati collocati sotto il titolo **Palette colori** e successivamente il titolo è stato rimosso lasciando il riquadro con i 4 rettangoli uniti (`gap: 0`).
-- **Tipografia e contrasto:** i codici esadecimali `#` usano il font **Inter** in stampatello maiuscolo (`text-transform: uppercase`) all'interno di ciascun rettangolo, con calcolo automatico del colore del testo in base alla luminanza dello sfondo e copia negli appunti al clic.
-- **Larghezza e altezza:** il riquadro della palette è stato portato a tutta la larghezza del contenitore (`width: 100%`) con altezza compatta ridotta progressivamente fino a `clamp(72px, 10.5vw, 115px)`.
+---
 
-## Stato attuale
-- Layout, stili e script della palette nella pagina archivio (`index.html`, `stile.css`, `app.js`) aggiornati e pronti per il commit.
-- Prossimi passi pianificati: sviluppo di `about.html` e `luoghi.html`.
+## Sessione 3 — Palette cromatica riassuntiva del rullino nell'archivio
 
-# Resoconto 3 — Pagina luoghi e sistemazione archivio
+### Che cosa è stato chiesto
+- Aggiornare la palette colori riassuntiva del rullino nella pagina dell'archivio (`index.html`, `stile.css`, `app.js`), definendo disposizione, proporzioni, tipografia e stile del riquadro.
 
-## Mappa CARTO
-- Ripristinata la configurazione iniziale della mappa prima delle modifiche allo stile.
-- Impostato l'endpoint CARTO raster **`voyager`** (`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5r86_1_80308d2517416f0f024637b1`) con chiave API `cb1_5r86_1_80308d2517416f0f024637b1`, risolvendo i `404 Not Found` legati a `positron`.
-- Aggiornato `app.js` con tile layer CARTO `voyager` e log degli errori di caricamento tile.
+### Che cosa è stato usato, modificato o scartato
+- **Usato:** estrazione cromatica dalle immagini in `app.js`, riquadro a quattro campioni uniti (`gap: 0`) in `stile.css`, font **Inter** maiuscolo (`text-transform: uppercase`) con calcolo automatico del contrasto del testo in base alla luminanza dello sfondo e copia negli appunti al clic.
+- **Modificato:** rimosso il titolo sopra i campioni lasciando il riquadro unificato, estesa la larghezza al 100% del contenitore e ridotta progressivamente l'altezza fino a `clamp(72px, 10.5vw, 115px)`.
 
-## Paginazione dei luoghi e tasti avanti/indietro
-- Sostituita la lista verticale lunga dei luoghi per città in `app.js` con una vista paginata e pulsanti **Indietro / Avanti**, indicatore `1 / N` e calcolo degli elementi per pagina in base all'altezza del riquadro mappa.
-- Collegata la selezione di marker/scatti alla pagina corrispondente della lista e aggiunto il ricalcolo su `resize`.
-- Aggiornato `stile.css` per allineare l'altezza del pannello luoghi alla mappa e far comparire i tasti anche sul browser esterno oltre che nell'anteprima di VS Code.
+### Come è stato verificato
+- Controllo visivo di proporzioni, contrasto del codice esadecimale e copia del colore negli appunti.
 
-## Compattazione dell'altezza di mappa e colonna laterale
-- Pulite le regole CSS duplicate in coda a `stile.css` e ridotta l'altezza eccessiva di mappe e colonna laterale.
-- Consegnato `stile.css` aggiornato con mappe più compatte (`290px` per città, `330px` generale su desktop) e colonna luoghi allineata in altezza (`304px`) con i pulsanti di navigazione.
+### Quali problemi sono stati risolti
+- Allineato il riquadro palette alla larghezza della colonna del contenitore mantenendo un'altezza compatta e leggibile.
+
+---
+
+## Sessione 4 — Pagina luoghi, paginazione e compattazione del layout
+
+### Che cosa è stato chiesto
+- Impostare la mappa su `luoghi.html`, risolvere gli errori sui tile cartografici, introdurre la paginazione per la lista dei luoghi per città e compattare l'altezza di mappe e colonne laterali.
+
+### Che cosa è stato usato, modificato o scartato
+- **Usato:** Leaflet con tile layer raster CARTO **`voyager`** (`https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5r86_1_80308d2517416f0f024637b1`), log degli errori `tileerror` e vista paginata dei luoghi con controlli **Indietro / Avanti** e indicatore `1 / N`.
+- **Modificato:** configurato il tile layer CARTO `voyager`, aggiunta la paginazione dinamica in base all'altezza della mappa con ricalcolo su `resize` e collegamento alla selezione di marker/scatti, rimosse le regole CSS duplicate in coda a `stile.css` e impostate altezze compatte (`290px` per città, `330px` generale su desktop e colonna luoghi allineata).
+- **Scartato:** endpoint CARTO `positron` che restituiva `404 Not Found` e regole CSS ridondanti a fine foglio.
+
+### Come è stato verificato
+- Controllo del caricamento dei tile in console, della paginazione dei luoghi e della visibilità dei controlli sia nell'anteprima di VS Code sia nel browser esterno.
+
+### Quali problemi sono stati risolti
+- Risolti i `404 Not Found` dei tile cartografici passando a CARTO `voyager`.
+- Allineata l'altezza della colonna luoghi a quella della mappa e resa coerente la visualizzazione dei pulsanti di navigazione tra VS Code e browser esterno.
+
+---
+
+## Sessione 5 — Migliorie alla mappa, interazioni, Wikipedia e sovrapposizione con l'header
+
+### Che cosa è stato chiesto
+- Migliorare le interazioni della mappa e della pagina luoghi (toggle di selezione/deselezione dei luoghi, navigazione bidirezionale con l'archivio, pannelli/card uniformi grigio scuro `#3a3a42` con testo chiaro `#FFFFF5`), integrare l'API REST di Wikipedia con titolo `"Informazioni sul luogo"`, etichetta `"Contesto"` e licenza visibile, aggiornare `dati/SCHEMA.md` e risolvere la sovrapposizione dei controlli di Leaflet sull'header durante lo scroll.
+
+### Che cosa è stato usato, modificato o scartato
+- **Usato:** API REST di Wikipedia (`https://it.wikipedia.org/api/rest_v1/page/summary/{titolo}`) con gestione autonoma dei quattro stati (*caricamento*, *dati*, *nessun dato*, *errore*) e attribuzione *Fonte: Wikipedia · Licenza: CC BY-SA*; link bidirezionali tramite hash (`index.html#foto-...` e `luoghi.html#mappa-...`); azioni `scopri` e `Apri su Google Maps ↗` nel riquadro dettaglio.
+- **Modificato:**
+  - In `app.js`: aggiunto il toggle per deselezionare un luogo ricliccando sullo stesso pulsante della lista e nascondere il riquadro dettaglio; impostato il titolo `"Informazioni sul luogo"` e l'etichetta `"Contesto"` nella card Wikipedia; aggiunta la navigazione bidirezionale tra schede dell'archivio e mappe/punti di interesse.
+  - In `stile.css`: applicato il riempimento grigio scuro (`#3a3a42`) con testo chiaro (`#FFFFF5`) ai pannelli dei luoghi (`.colonna-luoghi-pannello`), ai pannelli mappa (`.mappa-pannello`) e al riquadro `.box-wikipedia`; alzato `.header-sito` a `z-index: 1200` e isolato `.mappa-archivio` (`position: relative; z-index: 1; isolation: isolate;`) per evitare che l'attribuzione e i controlli di Leaflet coprano l'header durante lo scorrimento.
+  - In `dati/SCHEMA.md`: allineato lo schema completo ai campi in uso, alle relazioni per città, ai link bidirezionali e all'integrazione con l'API Wikipedia.
+- **Scartato:** l'etichetta `"API"` nel badge del riquadro Wikipedia (sostituita con `"Contesto"`) e il nome della città come titolo fisso della card Wikipedia (sostituito con `"Informazioni sul luogo"`).
+
+### Come è stato verificato
+- Verifica visiva dello scorrimento sulla pagina luoghi dopo aver rilevato la sovrapposizione dell'attribuzione Leaflet (`Leaflet | © OpenStreetMap contributors © CARTO`) sulle voci `ARCHIVIO` e `LUOGHI` dell'header, oltre al controllo di toggle di selezione, riquadri grigio scuro e schede Wikipedia.
+
+### Quali problemi sono stati risolti
+- Eliminata la sovrapposizione tra i controlli/attribuzioni della mappa Leaflet e l'header `sticky` durante lo scroll (`z-index: 1200` sull'header e `isolation: isolate; z-index: 1;` su `.mappa-archivio`).
+- Permessa la deselezione pulita di un luogo cliccando nuovamente sul pulsante attivo della lista, chiudendo il riquadro dettaglio e i popup associati.

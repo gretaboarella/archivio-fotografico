@@ -4,6 +4,8 @@ const CSV_URL =
 const CARTO_TILE_URL =
   "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5r86_1_80308d2517416f0f024637b1";
 
+const WIKIPEDIA_SUMMARY_BASE_URL = "https://it.wikipedia.org/api/rest_v1/page/summary/";
+
 const PALETTE_FALLBACK_RULLINO = ["#1E1E24", "#5A5C63", "#A6A8AE", "#FFFFF5"];
 const DIMENSIONE_LOTTO_GRIGLIA = 6;
 const RITARDO_LOTTO_MS = 90;
@@ -447,6 +449,24 @@ function creaRigaDato(etichetta, valore) {
   return riga;
 }
 
+function generaSlugFoto(valore) {
+  return String(valore || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function creaUrlMappaPerFoto(foto, chiave) {
+  const lat = parseFloat((foto.latitudine || "").replace(",", ".").trim());
+  const lon = parseFloat((foto.longitudine || "").replace(",", ".").trim());
+  if (Number.isNaN(lat) || Number.isNaN(lon)) {
+    return "luoghi.html";
+  }
+  const slugFoto = generaSlugFoto(foto.id || chiave || foto.titolo);
+  return `luoghi.html#mappa-${encodeURIComponent(slugFoto)}`;
+}
+
 function creaCardEspansa(item) {
   const { foto, chiave, bottone } = item;
 
@@ -470,6 +490,18 @@ function creaCardEspansa(item) {
     apriLightbox(foto, btnIngrandisci);
   });
 
+  const linkMappa = document.createElement("a");
+  linkMappa.className = "card-espansa__azione";
+  linkMappa.href = creaUrlMappaPerFoto(foto, chiave);
+  linkMappa.textContent = "mappa";
+  linkMappa.setAttribute(
+    "aria-label",
+    `Vedi ${foto.titolo || foto.id || "fotografia"} sulla mappa`
+  );
+  linkMappa.addEventListener("click", (e) => {
+    e.stopPropagation();
+  });
+
   const btnChiudi = document.createElement("button");
   btnChiudi.type = "button";
   btnChiudi.className = "card-espansa__chiudi";
@@ -490,6 +522,7 @@ function creaCardEspansa(item) {
   });
 
   topBar.appendChild(btnIngrandisci);
+  topBar.appendChild(linkMappa);
   topBar.appendChild(btnChiudi);
 
   const img = document.createElement("img");
@@ -595,6 +628,12 @@ function distribuisciInColonne(forzaRidistribuzione = false) {
   });
 }
 
+function ottieniTargetHashFoto() {
+  const hash = window.location.hash || "";
+  if (!hash.startsWith("#foto-")) return "";
+  return decodeURIComponent(hash.slice(6)).trim().toLowerCase();
+}
+
 function montaElementiALotti(sessioneId) {
   const listaEl = document.getElementById("lista-archivio");
   if (!listaEl || statoArchivio.elementi.length === 0) return;
@@ -602,6 +641,20 @@ function montaElementiALotti(sessioneId) {
   const numColonne = calcolaNumeroColonne();
   statoArchivio.ultimoNumeroColonne = numColonne;
   const colonneEl = costruisciStrutturaColonne(listaEl, numColonne);
+
+  const targetHash = ottieniTargetHashFoto();
+  const itemTarget = targetHash
+    ? statoArchivio.elementi.find((item) => {
+        const idNorm = generaSlugFoto(item.foto.id);
+        const chiaveNorm = generaSlugFoto(item.chiave);
+        const titoloNorm = generaSlugFoto(item.foto.titolo);
+        return (
+          targetHash === idNorm ||
+          targetHash === chiaveNorm ||
+          targetHash === titoloNorm
+        );
+      })
+    : null;
 
   let cursore = 0;
 
@@ -619,6 +672,22 @@ function montaElementiALotti(sessioneId) {
     cursore = fine;
     aggiornaScrollUI();
 
+    if (itemTarget && itemTarget.montato && !statoArchivio.aperte.has(itemTarget.chiave)) {
+      statoArchivio.aperte.add(itemTarget.chiave);
+      sincronizzaStatoSlot(itemTarget);
+      aggiornaPulsanteChiudiTutte();
+      const riduciMovimento =
+        window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      setTimeout(() => {
+        if (itemTarget.slotEl.isConnected) {
+          itemTarget.slotEl.scrollIntoView({
+            behavior: riduciMovimento ? "auto" : "smooth",
+            block: "center"
+          });
+        }
+      }, 120);
+    }
+
     if (cursore < statoArchivio.elementi.length) {
       setTimeout(() => {
         if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
@@ -635,6 +704,7 @@ function creaElementoArchivio(foto, indice) {
 
   const slotEl = document.createElement("div");
   slotEl.className = "slot-foto";
+  slotEl.id = `foto-${generaSlugFoto(foto.id || foto.titolo || chiave)}`;
 
   const bottone = document.createElement("button");
   bottone.type = "button";
@@ -737,7 +807,7 @@ async function caricaArchivio() {
 }
 
 /* ==========================================================================
-   Logica Luoghi e Mappe (mappa generale + mappe per città)
+   Logica Luoghi e Mappe (mappa generale + mappe per città + API Wikipedia)
    ========================================================================== */
 
 function determinaCittaLuoghi(foto) {
@@ -796,6 +866,11 @@ function creaUrlGoogleMapsLuoghi(lat, lon) {
   return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lat},${lon}`)}`;
 }
 
+function creaUrlArchivioPerScatto(scatto) {
+  const slugTarget = generaSlugFoto(scatto.id || scatto.titolo || scatto.chiave);
+  return `index.html#foto-${encodeURIComponent(slugTarget)}`;
+}
+
 function escapeHtmlLuoghi(testo) {
   return String(testo)
     .replaceAll("&", "&amp;")
@@ -817,23 +892,165 @@ function creaTileLayerLuoghi() {
   return layer;
 }
 
-function aggiornaBoxDettaglioLuogo(boxEl, titolo, meta, lat, lon) {
+function aggiornaBoxDettaglioLuogo(boxEl, titolo, meta, lat, lon, urlScopri = "") {
   if (!boxEl) return;
   boxEl.hidden = false;
+
+  const linkScopriHtml = urlScopri
+    ? `<a class="dettaglio-luogo__link" href="${escapeHtmlLuoghi(urlScopri)}">scopri</a>`
+    : "";
+
   boxEl.innerHTML = `
     <div>
       <h3 class="dettaglio-luogo__titolo">${escapeHtmlLuoghi(titolo)}</h3>
       <p class="dettaglio-luogo__meta">${escapeHtmlLuoghi(meta)} · ${lat.toFixed(4)}, ${lon.toFixed(4)}</p>
     </div>
-    <a
-      class="dettaglio-luogo__link"
-      href="${creaUrlGoogleMapsLuoghi(lat, lon)}"
-      target="_blank"
-      rel="noopener noreferrer"
-    >
-      Apri su Google Maps ↗
-    </a>
+    <div class="dettaglio-luogo__azioni">
+      ${linkScopriHtml}
+      <a
+        class="dettaglio-luogo__link"
+        href="${creaUrlGoogleMapsLuoghi(lat, lon)}"
+        target="_blank"
+        rel="noopener noreferrer"
+      >
+        Apri su Google Maps ↗
+      </a>
+    </div>
   `;
+}
+
+function creaCandidatiTitoloWikipedia(gruppo) {
+  const candidati = [];
+  const cittaPulita = (gruppo.citta || "").trim();
+
+  if (cittaPulita) {
+    candidati.push(cittaPulita);
+    const senzaParentesi = cittaPulita.replace(/\s*\([^)]*\)/g, "").trim();
+    if (senzaParentesi && !candidati.includes(senzaParentesi)) {
+      candidati.push(senzaParentesi);
+    }
+    const primaParteVirgola = cittaPulita.split(",")[0].trim();
+    if (primaParteVirgola && !candidati.includes(primaParteVirgola)) {
+      candidati.push(primaParteVirgola);
+    }
+  }
+
+  const primoLuogo = (gruppo.foto?.[0]?.luogo || "").trim();
+  if (primoLuogo && !candidati.includes(primoLuogo)) {
+    candidati.push(primoLuogo);
+  }
+
+  return candidati;
+}
+
+function renderStatoWikipedia(boxEl, stato, payload = {}) {
+  if (!boxEl) return;
+
+  const notaLicenza = `
+    <div class="box-wikipedia__piede">
+      <span class="box-wikipedia__fonte">
+        Fonte: <a href="https://it.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a> · Licenza: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a>
+      </span>
+      ${
+        payload.urlVoce
+          ? `<a class="box-wikipedia__link-voce" href="${escapeHtmlLuoghi(payload.urlVoce)}" target="_blank" rel="noopener noreferrer">Leggi su Wikipedia ↗</a>`
+          : ""
+      }
+    </div>
+  `;
+
+  if (stato === "caricamento") {
+    boxEl.innerHTML = `
+      <p class="box-wikipedia__stato">Caricamento contesto da Wikipedia...</p>
+      ${notaLicenza}
+    `;
+    return;
+  }
+
+  if (stato === "nessun-dato") {
+    boxEl.innerHTML = `
+      <p class="box-wikipedia__stato">Nessuna scheda enciclopedica trovata per questa città.</p>
+      ${notaLicenza}
+    `;
+    return;
+  }
+
+  if (stato === "errore") {
+    boxEl.innerHTML = `
+      <p class="box-wikipedia__stato">Contesto Wikipedia non disponibile al momento.</p>
+      ${notaLicenza}
+    `;
+    return;
+  }
+
+  const estratto = payload.estratto || "";
+  if (!estratto) {
+    renderStatoWikipedia(boxEl, "nessun-dato", payload);
+    return;
+  }
+
+  boxEl.innerHTML = `
+    <div class="box-wikipedia__intestazione">
+      <h3 class="box-wikipedia__titolo">Informazioni sul luogo</h3>
+      <span class="box-wikipedia__badge">Contesto</span>
+    </div>
+    <p class="box-wikipedia__estratto">${escapeHtmlLuoghi(estratto)}</p>
+    ${notaLicenza}
+  `;
+}
+
+async function caricaContestoWikipediaCitta(gruppo, boxEl) {
+  if (!boxEl) return;
+
+  renderStatoWikipedia(boxEl, "caricamento");
+
+  const candidati = creaCandidatiTitoloWikipedia(gruppo);
+  if (candidati.length === 0) {
+    renderStatoWikipedia(boxEl, "nessun-dato");
+    return;
+  }
+
+  let haRicevutoRispostaValida = false;
+
+  for (const titolo of candidati) {
+    const slugTitolo = encodeURIComponent(titolo.replace(/\s+/g, "_"));
+    const url = `${WIKIPEDIA_SUMMARY_BASE_URL}${slugTitolo}`;
+
+    try {
+      const resp = await fetch(url, {
+        headers: { Accept: "application/json" }
+      });
+
+      if (resp.status === 404) {
+        continue;
+      }
+
+      if (!resp.ok) {
+        throw new Error(`HTTP ${resp.status}`);
+      }
+
+      haRicevutoRispostaValida = true;
+      const data = await resp.json();
+
+      if (data && data.type !== "disambiguation" && data.extract) {
+        renderStatoWikipedia(boxEl, "dati", {
+          titolo: data.title || titolo,
+          estratto: data.extract,
+          urlVoce:
+            data.content_urls?.desktop?.page || `https://it.wikipedia.org/wiki/${slugTitolo}`
+        });
+        return;
+      }
+    } catch (err) {
+      console.warn(`Errore lettura Wikipedia per "${titolo}":`, err);
+    }
+  }
+
+  if (haRicevutoRispostaValida) {
+    renderStatoWikipedia(boxEl, "nessun-dato");
+  } else {
+    renderStatoWikipedia(boxEl, "errore");
+  }
 }
 
 function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
@@ -890,12 +1107,16 @@ function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
     `);
 
     marker.on("click", () => {
+      const primaFoto = punto.foto[0];
+      const urlScopri =
+        punto.foto.length === 1 && primaFoto ? creaUrlArchivioPerScatto(primaFoto) : "";
       aggiornaBoxDettaglioLuogo(
         dettaglioBox,
         punto.luogo,
         `${punto.citta} · ${punto.foto.length} ${punto.foto.length === 1 ? "foto" : "foto"}`,
         punto.lat,
-        punto.lon
+        punto.lon,
+        urlScopri
       );
     });
 
@@ -914,6 +1135,12 @@ function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
   }, 150);
 }
 
+function ottieniTargetHashMappa() {
+  const hash = window.location.hash || "";
+  if (!hash.startsWith("#mappa-")) return "";
+  return decodeURIComponent(hash.slice(7)).trim().toLowerCase();
+}
+
 function costruisciSezioniCittaLuoghi(gruppiCitta) {
   const contenitoreSezioni = document.getElementById("sezioni-citta");
   if (!contenitoreSezioni || typeof L === "undefined") return;
@@ -922,12 +1149,16 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
   istanzeMappeCitta.length = 0;
   contenitoreSezioni.innerHTML = "";
 
+  const targetMappa = ottieniTargetHashMappa();
+  const attivazioniPendenti = [];
+
   gruppiCitta.forEach((gruppo, idxCitta) => {
     const blocco = document.createElement("article");
     blocco.className = "blocco-citta";
 
     const idMappa = `mappa-citta-${gruppo.slug || idxCitta}`;
     const idDettaglio = `dettaglio-citta-${gruppo.slug || idxCitta}`;
+    const idWiki = `wiki-${gruppo.slug || idxCitta}`;
 
     blocco.innerHTML = `
       <div class="intestazione-sezione-mappa">
@@ -961,9 +1192,13 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
           </div>
         </div>
       </div>
+      <div id="${idWiki}" class="box-wikipedia" aria-live="polite"></div>
     `;
 
     contenitoreSezioni.appendChild(blocco);
+
+    const wikiEl = blocco.querySelector(".box-wikipedia");
+    caricaContestoWikipediaCitta(gruppo, wikiEl);
 
     const mappaCitta = L.map(idMappa, { scrollWheelZoom: false });
     istanzeMappeCitta.push(mappaCitta);
@@ -980,14 +1215,15 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
     const elementiBottoni = [];
 
     let paginaCorrente = 0;
-    let elementiPerPagina = 5;
+    let elementiPerPagina = 4;
+    let scattoAttivoChiave = null;
 
     function calcolaElementiPerPagina() {
       const mappaEl = document.getElementById(idMappa);
       const rettangolo = mappaEl ? mappaEl.getBoundingClientRect() : null;
-      const altezzaMappa = rettangolo && rettangolo.height > 100 ? rettangolo.height : 420;
-      const altezzaStimataVoce = 68;
-      return Math.max(2, Math.floor((altezzaMappa - 16) / altezzaStimataVoce));
+      const altezzaMappa = rettangolo && rettangolo.height > 100 ? rettangolo.height : 290;
+      const altezzaStimataVoce = 66;
+      return Math.max(2, Math.floor((altezzaMappa - 12) / altezzaStimataVoce));
     }
 
     function aggiornaPaginaLuoghi() {
@@ -1033,7 +1269,32 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
       });
     }
 
-    function attivaScatto(scatto, centra) {
+    function deselezionaScatto() {
+      scattoAttivoChiave = null;
+
+      listaEl.querySelectorAll(".scatto-bottone").forEach((btn) => {
+        btn.classList.remove("is-attivo");
+        btn.setAttribute("aria-pressed", "false");
+      });
+
+      if (dettaglioEl) {
+        dettaglioEl.hidden = true;
+        dettaglioEl.innerHTML = "";
+      }
+
+      markerMap.forEach((m) => {
+        m.closePopup();
+      });
+    }
+
+    function attivaScatto(scatto, centra, consentiDeselezione = false) {
+      if (consentiDeselezione && scattoAttivoChiave === scatto.chiave) {
+        deselezionaScatto();
+        return;
+      }
+
+      scattoAttivoChiave = scatto.chiave;
+
       const idxScatto = gruppo.foto.findIndex((f) => f.chiave === scatto.chiave);
       if (idxScatto >= 0) {
         elementiPerPagina = calcolaElementiPerPagina();
@@ -1048,7 +1309,14 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
       });
 
       const etichettaFoto = scatto.id ? `${scatto.id} — ${scatto.titolo}` : scatto.titolo;
-      aggiornaBoxDettaglioLuogo(dettaglioEl, etichettaFoto, scatto.luogo, scatto.lat, scatto.lon);
+      aggiornaBoxDettaglioLuogo(
+        dettaglioEl,
+        etichettaFoto,
+        scatto.luogo,
+        scatto.lat,
+        scatto.lon,
+        creaUrlArchivioPerScatto(scatto)
+      );
 
       if (centra) {
         mappaCitta.flyTo([scatto.lat, scatto.lon], 16, { duration: 0.55 });
@@ -1096,11 +1364,24 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
 
       btn.appendChild(titoloSpan);
       btn.appendChild(luogoSpan);
-      btn.addEventListener("click", () => attivaScatto(scatto, true));
+      btn.addEventListener("click", () => attivaScatto(scatto, true, true));
 
       li.appendChild(btn);
       listaEl.appendChild(li);
       elementiBottoni.push(li);
+
+      if (targetMappa) {
+        const idNorm = generaSlugFoto(scatto.id);
+        const chiaveNorm = generaSlugFoto(scatto.chiave);
+        const titoloNorm = generaSlugFoto(scatto.titolo);
+        if (
+          targetMappa === idNorm ||
+          targetMappa === chiaveNorm ||
+          targetMappa === titoloNorm
+        ) {
+          attivazioniPendenti.push({ blocco, scatto, attivaScatto });
+        }
+      }
     });
 
     if (bounds.length > 0) {
@@ -1116,6 +1397,19 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
       aggiornaPaginaLuoghi();
     });
   });
+
+  if (attivazioniPendenti.length > 0) {
+    const { blocco, scatto, attivaScatto } = attivazioniPendenti[0];
+    const riduciMovimento =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    setTimeout(() => {
+      blocco.scrollIntoView({
+        behavior: riduciMovimento ? "auto" : "smooth",
+        block: "start"
+      });
+      attivaScatto(scatto, true);
+    }, 220);
+  }
 }
 
 async function inizializzaPaginaLuoghi(tentativo = 0) {

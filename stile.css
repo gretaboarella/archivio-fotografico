@@ -1,6 +1,7 @@
 :root {
   --colore-chiaro: #FFFFF5;
   --colore-scuro: #1e1e24;
+  --grigio-scuro: #3a3a42;
   --spazio-colonna: 20px;
 
   /* Default: superficie chiara con testo scuro */
@@ -79,7 +80,7 @@ button {
 .header-sito {
   position: sticky;
   top: 0;
-  z-index: 1000;
+  z-index: 1200;
   background-color: var(--bg-superficie);
   color: var(--testo-principale);
   transition: padding 0.25s ease;
@@ -437,6 +438,7 @@ img {
   font-size: 0.7rem;
   text-transform: uppercase;
   letter-spacing: 0.06em;
+  text-decoration: none;
   background-color: var(--colore-scuro);
   color: var(--colore-chiaro);
   border: 1px solid var(--colore-chiaro);
@@ -648,7 +650,34 @@ img {
 }
 
 /* ==========================================================================
-   Sezione Luoghi e Mappe (tema chiaro coerente con About)
+   Griglia e card per la pagina About
+   ========================================================================== */
+
+.griglia-cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--spazio-colonna);
+  margin-top: 1rem;
+}
+
+@media (min-width: 700px) {
+  .griglia-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.card {
+  border: 1px solid var(--bordo);
+  background-color: var(--bg-superficie);
+  color: var(--testo-principale);
+  padding: 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+}
+
+/* ==========================================================================
+   Sezione Luoghi e Mappe (card piene grigio scuro con testo chiaro)
    ========================================================================== */
 
 .mappa-generale-sezione {
@@ -677,16 +706,22 @@ img {
 }
 
 .mappa-pannello {
-  border: 1px solid var(--bordo);
-  background-color: var(--bg-superficie);
-  color: var(--testo-principale);
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+  border: 1px solid var(--grigio-scuro);
+  background-color: var(--grigio-scuro);
+  color: var(--colore-chiaro);
   padding: 0.7rem;
 }
 
 .mappa-archivio {
+  position: relative;
+  z-index: 1;
+  isolation: isolate;
   width: 100%;
   height: 290px;
-  border: 1px solid var(--bordo);
+  border: 1px solid var(--colore-chiaro);
   background-color: #ecece2;
 }
 
@@ -695,9 +730,9 @@ img {
 }
 
 .dettaglio-luogo {
-  margin-top: 0.75rem;
-  padding-top: 0.65rem;
-  border-top: 1px solid rgba(30, 30, 36, 0.25);
+  margin: 0;
+  padding: 0;
+  border-top: none;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -705,9 +740,14 @@ img {
   gap: 0.65rem 1rem;
 }
 
+.dettaglio-luogo[hidden] {
+  display: none;
+}
+
 .dettaglio-luogo__titolo {
   margin: 0 0 0.2rem;
   font-size: 1rem;
+  color: var(--colore-chiaro);
 }
 
 .dettaglio-luogo__meta {
@@ -716,7 +756,15 @@ img {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  color: var(--colore-chiaro);
   opacity: 0.85;
+}
+
+.dettaglio-luogo__azioni {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.45rem;
 }
 
 .dettaglio-luogo__link {
@@ -726,17 +774,17 @@ img {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   text-decoration: none;
-  background-color: var(--bg-superficie);
-  color: var(--testo-principale);
-  border: 1px solid var(--bordo);
+  background-color: var(--grigio-scuro);
+  color: var(--colore-chiaro);
+  border: 1px solid var(--colore-chiaro);
   padding: 0.4rem 0.7rem;
   transition: background-color 0.18s ease, color 0.18s ease;
 }
 
 .dettaglio-luogo__link:hover,
 .dettaglio-luogo__link:focus-visible {
-  background-color: var(--accento);
-  color: var(--bg-superficie);
+  background-color: var(--colore-chiaro);
+  color: var(--grigio-scuro);
 }
 
 .sezioni-citta {
@@ -746,7 +794,7 @@ img {
 }
 
 .blocco-citta {
-  border-top: 1px solid rgba(30, 30, 36, 0.28);
+  border-top: 1px solid rgba(58, 58, 66, 0.32);
   padding-top: 1.4rem;
 }
 
@@ -754,7 +802,7 @@ img {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--spazio-colonna);
-  align-items: start;
+  align-items: stretch;
 }
 
 @media (min-width: 900px) {
@@ -768,7 +816,17 @@ img {
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  height: 304px;
+  border: 1px solid var(--grigio-scuro);
+  background-color: var(--grigio-scuro);
+  color: var(--colore-chiaro);
+  padding: 0.7rem;
+  min-height: 306px;
+}
+
+@media (min-width: 900px) {
+  .colonna-luoghi-pannello {
+    height: 100%;
+  }
 }
 
 .lista-scatti-citta {
@@ -779,7 +837,6 @@ img {
   flex-direction: column;
   gap: 0.45rem;
   flex: 1 1 auto;
-  overflow: hidden;
 }
 
 .scatto-bottone {
@@ -789,22 +846,23 @@ img {
   align-items: flex-start;
   gap: 0.15rem;
   text-align: left;
-  background-color: var(--bg-superficie);
-  color: var(--testo-principale);
-  border: 1px solid var(--bordo);
+  background-color: rgba(255, 255, 245, 0.06);
+  color: var(--colore-chiaro);
+  border: 1px solid rgba(255, 255, 245, 0.45);
   padding: 0.5rem 0.7rem;
   transition: border-color 0.18s ease, background-color 0.18s ease, color 0.18s ease;
 }
 
 .scatto-bottone:hover,
 .scatto-bottone:focus-visible {
-  background-color: rgba(30, 30, 36, 0.06);
+  background-color: rgba(255, 255, 245, 0.16);
+  border-color: var(--colore-chiaro);
 }
 
 .scatto-bottone.is-attivo {
-  background-color: var(--accento);
-  color: var(--bg-superficie);
-  border-color: var(--accento);
+  background-color: var(--colore-chiaro);
+  color: var(--grigio-scuro);
+  border-color: var(--colore-chiaro);
 }
 
 .scatto-bottone__titolo {
@@ -828,14 +886,14 @@ img {
   gap: 0.6rem;
   margin-top: 0.6rem;
   padding-top: 0.55rem;
-  border-top: 1px solid rgba(30, 30, 36, 0.18);
+  border-top: 1px solid rgba(255, 255, 245, 0.24);
   flex-shrink: 0;
 }
 
 .btn-colonna-luoghi {
   background: transparent;
-  border: 1px solid var(--bordo);
-  color: var(--testo-principale);
+  border: 1px solid var(--colore-chiaro);
+  color: var(--colore-chiaro);
   font-family: var(--font-nav);
   font-size: 0.75rem;
   text-transform: uppercase;
@@ -846,8 +904,8 @@ img {
 
 .btn-colonna-luoghi:hover:not(:disabled),
 .btn-colonna-luoghi:focus-visible:not(:disabled) {
-  background-color: var(--accento);
-  color: var(--bg-superficie);
+  background-color: var(--colore-chiaro);
+  color: var(--grigio-scuro);
 }
 
 .btn-colonna-luoghi:disabled {
@@ -860,7 +918,72 @@ img {
   font-size: 0.75rem;
   text-transform: uppercase;
   letter-spacing: 0.05em;
+  color: var(--colore-chiaro);
   opacity: 0.85;
+}
+
+.box-wikipedia {
+  margin-top: var(--spazio-colonna);
+  border: 1px solid var(--grigio-scuro);
+  background-color: var(--grigio-scuro);
+  color: var(--colore-chiaro);
+  padding: 0.75rem 0.85rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.45rem;
+}
+
+.box-wikipedia__intestazione {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0.4rem 0.8rem;
+}
+
+.box-wikipedia__titolo {
+  margin: 0;
+  font-size: 0.98rem;
+  color: var(--colore-chiaro);
+}
+
+.box-wikipedia__badge {
+  font-family: var(--font-nav);
+  font-size: 0.68rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--colore-chiaro);
+  opacity: 0.8;
+}
+
+.box-wikipedia__estratto,
+.box-wikipedia__stato {
+  margin: 0;
+  font-size: 0.9rem;
+  line-height: 1.55;
+  color: var(--colore-chiaro);
+}
+
+.box-wikipedia__piede {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.4rem 1rem;
+  padding-top: 0.45rem;
+  border-top: 1px solid rgba(255, 255, 245, 0.24);
+  font-family: var(--font-nav);
+  font-size: 0.7rem;
+  letter-spacing: 0.04em;
+  color: var(--colore-chiaro);
+  opacity: 0.92;
+}
+
+.box-wikipedia__fonte a,
+.box-wikipedia__link-voce {
+  color: var(--colore-chiaro);
+  text-decoration: underline;
+  text-underline-offset: 2px;
 }
 
 @media (max-width: 899px) {
@@ -878,7 +1001,7 @@ img {
 .leaflet-popup-tip {
   background-color: var(--colore-chiaro);
   color: var(--colore-scuro);
-  border: 1px solid var(--colore-scuro);
+  border: 1px solid var(--grigio-scuro);
   border-radius: 0;
   box-shadow: 0 10px 24px rgba(30, 30, 36, 0.22);
 }
@@ -916,7 +1039,8 @@ img {
   .torna-su,
   .dettaglio-luogo__link,
   .scatto-bottone,
-  .btn-colonna-luoghi {
+  .btn-colonna-luoghi,
+  .box-wikipedia {
     transition: none;
   }
 
