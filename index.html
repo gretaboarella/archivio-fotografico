@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Archivio fotografico — primo rullino - Praga</title>
+  <title>Archivio fotografico — Praga</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&family=Inter:wght@400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -22,14 +22,41 @@
   </header>
 
   <main class="contenitore">
-    <h1>Archivio fotografico</h1>
-
     <section aria-labelledby="titolo-rullino-praga">
-      <h2 id="titolo-rullino-praga" class="titolo-rullino">primo rullino - Praga</h2>
+      <div class="intestazione-rullino">
+        <h2 id="titolo-rullino-praga" class="etichetta-rullino">Praga</h2>
+        <div id="barra-azioni-archivio" class="barra-azioni-archivio" hidden>
+          <button id="chiudi-tutte-schede" type="button" class="btn-chiudi-tutte">
+            Chiudi tutte
+          </button>
+        </div>
+      </div>
+      <p class="descrizione-rullino">
+        Scatti analogici in bianco e nero tra scorci cittadini, ponti, passaggi e atmosfere invernali.
+      </p>
+      <div id="palette-rullino" class="palette-rullino" aria-label="Palette colori del rullino">
+        <div id="palette-campioni" class="palette-rullino__campioni"></div>
+        <span id="palette-stato" class="palette-rullino__stato" aria-live="polite" hidden></span>
+      </div>
       <div id="stato-archivio" role="status" aria-live="polite"></div>
       <div id="lista-archivio" class="griglia-colonne"></div>
     </section>
   </main>
+
+  <div id="lightbox-foto" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-titolo" hidden>
+    <div class="lightbox__dialogo">
+      <div class="lightbox__barra">
+        <span id="lightbox-meta" class="lightbox__meta"></span>
+        <button id="lightbox-chiudi" type="button" class="lightbox__chiudi">
+          Chiudi
+        </button>
+      </div>
+      <figure class="lightbox__figura">
+        <img id="lightbox-immagine" class="lightbox__immagine" src="" alt="">
+        <figcaption id="lightbox-titolo" class="lightbox__didascalia"></figcaption>
+      </figure>
+    </div>
+  </div>
 
   <footer class="footer-sito">
     <div class="contenitore">

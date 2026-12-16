@@ -35,3 +35,17 @@
 - Aggiungere un pulsante per chiudere tutte le schede aperte contemporaneamente.
 - Introdurre una modalità per visualizzare la fotografia ingrandita.
 - Proseguire con la realizzazione e l'integrazione di `about.html` e `luoghi.html`.
+
+# Resoconto 3 — Archivio fotografico (Praga)
+
+## Obiettivo
+Aggiornare la palette colori riassuntiva del rullino nella pagina dell'archivio (`index.html`, `stile.css`, `app.js`), definendo disposizione, proporzioni, tipografia e stile del riquadro.
+
+## Modifiche principali
+- **Posizionamento e struttura:** i campioni colore sono stati collocati sotto il titolo **Palette colori** e successivamente il titolo è stato rimosso lasciando il riquadro con i 4 rettangoli uniti (`gap: 0`).
+- **Tipografia e contrasto:** i codici esadecimali `#` usano il font **Inter** in stampatello maiuscolo (`text-transform: uppercase`) all'interno di ciascun rettangolo, con calcolo automatico del colore del testo in base alla luminanza dello sfondo e copia negli appunti al clic.
+- **Larghezza e altezza:** il riquadro della palette è stato portato a tutta la larghezza del contenitore (`width: 100%`) con altezza compatta ridotta progressivamente fino a `clamp(72px, 10.5vw, 115px)`.
+
+## Stato attuale
+- Layout, stili e script della palette nella pagina archivio (`index.html`, `stile.css`, `app.js`) aggiornati e pronti per il commit.
+- Prossimi passi pianificati: sviluppo di `about.html` e `luoghi.html`.

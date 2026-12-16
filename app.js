@@ -1,14 +1,18 @@
 const CSV_URL =
   "https://docs.google.com/spreadsheets/d/e/2PACX-1vQm12pPzScG-DoaaIGnzmQCciNq3YiG10_OqV099_v2ErHCZpp5ZSsH7XXzBOI7cpk2fLPzu0qfwwPc/pub?gid=0&single=true&output=csv";
 
+const PALETTE_FALLBACK_RULLINO = ["#1E1E24", "#5A5C63", "#A6A8AE", "#FFFFF5"];
+
 const statoArchivio = {
   elementi: [],
   aperte: new Set(),
-  ultimoNumeroColonne: null
+  ultimoNumeroColonne: null,
+  elementoRitornoLightbox: null
 };
 
 let scrollHeaderRafId = null;
 let resizeRafId = null;
+let statoPaletteTimerId = null;
 
 function aggiornaHeaderScroll() {
   scrollHeaderRafId = null;
@@ -28,6 +32,284 @@ function calcolaNumeroColonne() {
   if (window.innerWidth >= 1024) return 3;
   if (window.innerWidth >= 600) return 2;
   return 1;
+}
+
+function aggiornaPulsanteChiudiTutte() {
+  const barraAzioni = document.getElementById("barra-azioni-archivio");
+  if (!barraAzioni) return;
+
+  barraAzioni.hidden = statoArchivio.aperte.size < 2;
+}
+
+function chiudiTutteLeSchede() {
+  statoArchivio.aperte.clear();
+  statoArchivio.elementi.forEach((item) => {
+    sincronizzaStatoSlot(item);
+  });
+  aggiornaPulsanteChiudiTutte();
+}
+
+function rgbToHex(r, g, b) {
+  const clamp = (n) => Math.max(0, Math.min(255, Math.round(n)));
+  return (
+    "#" +
+    [clamp(r), clamp(g), clamp(b)]
+      .map((x) => x.toString(16).padStart(2, "0"))
+      .join("")
+      .toUpperCase()
+  );
+}
+
+function coloreTestoPerSfondoHex(hex) {
+  const pulito = hex.replace("#", "");
+  if (pulito.length !== 6) return "#FFFFF5";
+  const r = parseInt(pulito.slice(0, 2), 16);
+  const g = parseInt(pulito.slice(2, 4), 16);
+  const b = parseInt(pulito.slice(4, 6), 16);
+  const luminanza = 0.299 * r + 0.587 * g + 0.114 * b;
+  return luminanza > 145 ? "#1E1E24" : "#FFFFF5";
+}
+
+function impostaStatoPalette(testo, autoNascondiMs = 0) {
+  const statoEl = document.getElementById("palette-stato");
+  if (!statoEl) return;
+
+  if (statoPaletteTimerId !== null) {
+    clearTimeout(statoPaletteTimerId);
+    statoPaletteTimerId = null;
+  }
+
+  if (!testo) {
+    statoEl.textContent = "";
+    statoEl.hidden = true;
+    return;
+  }
+
+  statoEl.textContent = testo;
+  statoEl.hidden = false;
+
+  if (autoNascondiMs > 0) {
+    statoPaletteTimerId = setTimeout(() => {
+      statoEl.textContent = "";
+      statoEl.hidden = true;
+      statoPaletteTimerId = null;
+    }, autoNascondiMs);
+  }
+}
+
+function estraiBucketColoriDaImmagine(url) {
+  return new Promise((resolve) => {
+    const img = new Image();
+    img.crossOrigin = "anonymous";
+
+    img.onload = () => {
+      try {
+        const canvas = document.createElement("canvas");
+        const ctx = canvas.getContext("2d", { willReadFrequently: true });
+        if (!ctx) {
+          resolve([]);
+          return;
+        }
+
+        const maxLato = 48;
+        const rapporto = Math.min(1, maxLato / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
+        canvas.width = Math.max(1, Math.round((img.naturalWidth || 1) * rapporto));
+        canvas.height = Math.max(1, Math.round((img.naturalHeight || 1) * rapporto));
+
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const { data } = ctx.getImageData(0, 0, canvas.width, canvas.height);
+
+        const passo = 32;
+        const conteggi = new Map();
+
+        for (let i = 0; i < data.length; i += 4) {
+          const alpha = data[i + 3];
+          if (alpha < 128) continue;
+
+          const rQ = Math.min(224, Math.floor(data[i] / passo) * passo + Math.floor(passo / 2));
+          const gQ = Math.min(224, Math.floor(data[i + 1] / passo) * passo + Math.floor(passo / 2));
+          const bQ = Math.min(224, Math.floor(data[i + 2] / passo) * passo + Math.floor(passo / 2));
+
+          const chiave = `${rQ},${gQ},${bQ}`;
+          const corrente = conteggi.get(chiave) || { r: rQ, g: gQ, b: bQ, peso: 0 };
+          corrente.peso += 1;
+          conteggi.set(chiave, corrente);
+        }
+
+        resolve(Array.from(conteggi.values()));
+      } catch (err) {
+        resolve([]);
+      }
+    };
+
+    img.onerror = () => resolve([]);
+    img.src = url;
+  });
+}
+
+function calcolaPaletteRiassuntivaRullino(bucketPerFoto, numeroColori = 4) {
+  const aggregati = new Map();
+
+  bucketPerFoto.forEach((listaBucket) => {
+    if (!Array.isArray(listaBucket) || listaBucket.length === 0) return;
+    const totaleFoto = listaBucket.reduce((acc, b) => acc + b.peso, 0) || 1;
+
+    listaBucket.forEach((b) => {
+      const chiave = `${b.r},${b.g},${b.b}`;
+      const corrente = aggregati.get(chiave) || { r: b.r, g: b.g, b: b.b, punteggio: 0 };
+      corrente.punteggio += b.peso / totaleFoto;
+      aggregati.set(chiave, corrente);
+    });
+  });
+
+  const ordinati = Array.from(aggregati.values()).sort((a, b) => b.punteggio - a.punteggio);
+  const selezionati = [];
+  const sogliaDistanza = 48;
+
+  for (const candidato of ordinati) {
+    const troppoVicino = selezionati.some((s) => {
+      const dr = s.r - candidato.r;
+      const dg = s.g - candidato.g;
+      const db = s.b - candidato.b;
+      return Math.sqrt(dr * dr + dg * dg + db * db) < sogliaDistanza;
+    });
+
+    if (!troppoVicino) {
+      selezionati.push(candidato);
+    }
+    if (selezionati.length === numeroColori) break;
+  }
+
+  if (selezionati.length < numeroColori) {
+    for (const candidato of ordinati) {
+      if (!selezionati.includes(candidato)) {
+        selezionati.push(candidato);
+      }
+      if (selezionati.length === numeroColori) break;
+    }
+  }
+
+  selezionati.sort(
+    (a, b) => 0.299 * a.r + 0.587 * a.g + 0.114 * a.b - (0.299 * b.r + 0.587 * b.g + 0.114 * b.b)
+  );
+
+  if (selezionati.length === 0) {
+    return PALETTE_FALLBACK_RULLINO;
+  }
+
+  return selezionati.map((c) => rgbToHex(c.r, c.g, c.b));
+}
+
+function renderPaletteRullino(hexList, notaStato = "") {
+  const campioniEl = document.getElementById("palette-campioni");
+  if (!campioniEl) return;
+
+  campioniEl.innerHTML = "";
+
+  hexList.slice(0, 4).forEach((hex) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "palette-campione";
+    btn.style.backgroundColor = hex;
+    btn.style.color = coloreTestoPerSfondoHex(hex);
+    btn.setAttribute("aria-label", `Copia colore ${hex}`);
+    btn.title = `Copia ${hex}`;
+
+    const codice = document.createElement("span");
+    codice.className = "palette-campione__codice";
+    codice.textContent = hex;
+
+    btn.appendChild(codice);
+
+    btn.addEventListener("click", async () => {
+      try {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          await navigator.clipboard.writeText(hex);
+        }
+        impostaStatoPalette(`Copiato ${hex}`, 1800);
+      } catch (err) {
+        impostaStatoPalette(hex, 1800);
+      }
+    });
+
+    campioniEl.appendChild(btn);
+  });
+
+  impostaStatoPalette(notaStato);
+}
+
+async function aggiornaPaletteRullino(recordValidi) {
+  if (!Array.isArray(recordValidi) || recordValidi.length === 0) {
+    renderPaletteRullino(PALETTE_FALLBACK_RULLINO);
+    return;
+  }
+
+  renderPaletteRullino(PALETTE_FALLBACK_RULLINO, "Analisi...");
+
+  const risultati = await Promise.all(
+    recordValidi.map((foto) => estraiBucketColoriDaImmagine(foto.immagine))
+  );
+
+  const estrattiValidi = risultati.filter((b) => b.length > 0);
+  if (estrattiValidi.length === 0) {
+    renderPaletteRullino(PALETTE_FALLBACK_RULLINO);
+    return;
+  }
+
+  const paletteFinale = calcolaPaletteRiassuntivaRullino(estrattiValidi, 4);
+  renderPaletteRullino(paletteFinale);
+}
+
+function apriLightbox(foto, triggerEl) {
+  const lightbox = document.getElementById("lightbox-foto");
+  const imgEl = document.getElementById("lightbox-immagine");
+  const titoloEl = document.getElementById("lightbox-titolo");
+  const metaEl = document.getElementById("lightbox-meta");
+  const btnChiudi = document.getElementById("lightbox-chiudi");
+
+  if (!lightbox || !imgEl || !titoloEl || !metaEl) return;
+
+  statoArchivio.elementoRitornoLightbox = triggerEl || null;
+
+  imgEl.src = foto.immagine;
+  imgEl.alt = foto.alt_testo || foto.titolo || "Fotografia d'archivio ingrandita";
+
+  titoloEl.textContent = foto.titolo || foto.id || "Senza titolo";
+
+  const partiMeta = [
+    foto.id ? `Foto ${foto.id}` : "",
+    foto.luogo || "",
+    foto.rullino || ""
+  ].filter(Boolean);
+  metaEl.textContent = partiMeta.join(" · ");
+
+  lightbox.hidden = false;
+  document.body.classList.add("lightbox-aperta");
+
+  if (btnChiudi) {
+    btnChiudi.focus();
+  }
+}
+
+function chiudiLightbox() {
+  const lightbox = document.getElementById("lightbox-foto");
+  const imgEl = document.getElementById("lightbox-immagine");
+
+  if (!lightbox || lightbox.hidden) return;
+
+  lightbox.hidden = true;
+  document.body.classList.remove("lightbox-aperta");
+
+  if (imgEl) {
+    imgEl.src = "";
+    imgEl.alt = "";
+  }
+
+  const ritorno = statoArchivio.elementoRitornoLightbox;
+  statoArchivio.elementoRitornoLightbox = null;
+  if (ritorno && ritorno.isConnected) {
+    ritorno.focus();
+  }
 }
 
 function parseCSV(testoCSV) {
@@ -107,6 +389,22 @@ function creaCardEspansa(item) {
   cardEl.className = "card-espansa";
   cardEl.setAttribute("aria-label", `Dettagli ${foto.titolo || foto.id || "fotografia"}`);
 
+  const topBar = document.createElement("div");
+  topBar.className = "card-espansa__top";
+
+  const btnIngrandisci = document.createElement("button");
+  btnIngrandisci.type = "button";
+  btnIngrandisci.className = "card-espansa__azione";
+  btnIngrandisci.textContent = "Ingrandisci";
+  btnIngrandisci.setAttribute(
+    "aria-label",
+    `Ingrandisci fotografia ${foto.titolo || foto.id || "fotografia"}`
+  );
+  btnIngrandisci.addEventListener("click", (e) => {
+    e.stopPropagation();
+    apriLightbox(foto, btnIngrandisci);
+  });
+
   const btnChiudi = document.createElement("button");
   btnChiudi.type = "button";
   btnChiudi.className = "card-espansa__chiudi";
@@ -122,8 +420,12 @@ function creaCardEspansa(item) {
     bottone.classList.remove("is-active");
     bottone.classList.remove("is-loading");
     bottone.classList.remove("is-sostituita");
+    aggiornaPulsanteChiudiTutte();
     bottone.focus();
   });
+
+  topBar.appendChild(btnIngrandisci);
+  topBar.appendChild(btnChiudi);
 
   const img = document.createElement("img");
   img.className = "card-espansa__immagine";
@@ -161,7 +463,7 @@ function creaCardEspansa(item) {
   }
 
   corpo.appendChild(dl);
-  cardEl.appendChild(btnChiudi);
+  cardEl.appendChild(topBar);
   cardEl.appendChild(img);
   cardEl.appendChild(corpo);
 
@@ -269,6 +571,7 @@ function creaElementoArchivio(foto, indice) {
   bottone.addEventListener("click", () => {
     statoArchivio.aperte.add(chiave);
     sincronizzaStatoSlot(item);
+    aggiornaPulsanteChiudiTutte();
   });
 
   slotEl.appendChild(bottone);
@@ -284,6 +587,8 @@ async function caricaArchivio() {
   statoArchivio.aperte.clear();
   statoArchivio.elementi = [];
   statoArchivio.ultimoNumeroColonne = null;
+  aggiornaPulsanteChiudiTutte();
+  renderPaletteRullino(PALETTE_FALLBACK_RULLINO);
 
   // 1. Stato: caricamento
   listaEl.innerHTML = "";
@@ -310,6 +615,7 @@ async function caricaArchivio() {
     statoEl.textContent = "";
     statoArchivio.elementi = recordValidi.map((foto, idx) => creaElementoArchivio(foto, idx));
     distribuisciInColonne(true);
+    aggiornaPaletteRullino(recordValidi);
   } catch (errore) {
     // 4. Stato: errore
     listaEl.innerHTML = "";
@@ -321,6 +627,33 @@ async function caricaArchivio() {
 
 document.addEventListener("DOMContentLoaded", () => {
   aggiornaHeaderScroll();
+
+  const btnChiudiTutte = document.getElementById("chiudi-tutte-schede");
+  if (btnChiudiTutte) {
+    btnChiudiTutte.addEventListener("click", chiudiTutteLeSchede);
+  }
+
+  const lightbox = document.getElementById("lightbox-foto");
+  const btnLightboxChiudi = document.getElementById("lightbox-chiudi");
+
+  if (btnLightboxChiudi) {
+    btnLightboxChiudi.addEventListener("click", chiudiLightbox);
+  }
+
+  if (lightbox) {
+    lightbox.addEventListener("click", (e) => {
+      if (e.target === lightbox) {
+        chiudiLightbox();
+      }
+    });
+  }
+
+  document.addEventListener("keydown", (e) => {
+    if (e.key === "Escape") {
+      chiudiLightbox();
+    }
+  });
+
   caricaArchivio();
 
   window.addEventListener("resize", () => {
