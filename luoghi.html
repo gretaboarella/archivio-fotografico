@@ -1,23 +1,18 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Luoghi — Archivio Fotografico</title>
-
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link
-    href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&family=Inter:wght@400;500;700&family=Space+Mono:wght@400;700&display=swap"
-    rel="stylesheet"
-  />
-
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Luoghi — Archivio fotografico</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
   <link
     rel="stylesheet"
     href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
     crossorigin=""
-  />
-  <link rel="stylesheet" href="stile.css" />
+  >
+  <link rel="stylesheet" href="stile.css">
 </head>
 <body>
   <header class="header-sito">
@@ -32,58 +27,42 @@
 
   <main class="contenitore">
     <h1>Luoghi</h1>
-    <p class="descrizione-rullino">
-      Panoramica generale di tutti i punti mappati nell'archivio e mappe dedicate per ciascuna
-      città a partire dalle coordinate delle fotografie.
-    </p>
+    <p id="stato-luoghi" role="status" aria-live="polite"></p>
 
-    <p id="stato-luoghi" role="status" aria-live="polite">
-      Caricamento delle mappe in corso...
-    </p>
-
-    <section class="mappa-generale-sezione" aria-label="Mappa generale dell'archivio">
+    <section class="mappa-generale-sezione" aria-label="Mappa generale dei luoghi">
       <div class="intestazione-sezione-mappa">
-        <h2>Tutti i luoghi dell'archivio</h2>
+        <h2>Mappa generale</h2>
         <span id="conteggio-generale" class="meta-mappa"></span>
       </div>
       <div class="mappa-pannello">
         <div
           id="mappa-generale"
           class="mappa-archivio mappa-archivio--generale"
-          aria-label="Mappa riassuntiva di tutti i luoghi"
+          aria-label="Mappa generale delle fotografie geolocalizzate"
         ></div>
         <div id="dettaglio-generale" class="dettaglio-luogo" hidden></div>
       </div>
     </section>
 
-    <section
-      id="sezioni-citta"
-      class="sezioni-citta"
-      aria-label="Mappe per città"
-    ></section>
+    <section id="sezioni-citta" class="sezioni-citta" aria-label="Mappe per città"></section>
   </main>
 
-  <button
-    type="button"
-    id="torna-su"
-    class="torna-su"
-    aria-label="Torna all'inizio della pagina"
-    hidden
-  >
+  <button id="torna-su" type="button" class="torna-su" hidden aria-label="Torna in cima alla pagina">
     <span class="torna-su__freccia" aria-hidden="true">↑</span>
-    <span>Torna su</span>
+    <span>Su</span>
   </button>
 
   <footer class="footer-sito">
     <div class="contenitore">
-      <p>Archivio fotografico personale — Ipermedia e AI</p>
+      <p>Archivio fotografico di viaggio — Progetto Ipermedia e AI</p>
     </div>
   </footer>
 
   <script
     src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
     crossorigin=""
+    defer
   ></script>
-  <script src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>

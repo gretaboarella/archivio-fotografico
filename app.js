@@ -12,6 +12,8 @@ const RITARDO_LOTTO_MS = 90;
 const CONCORRENZA_ANALISI_PALETTE = 4;
 
 const statoArchivio = {
+  recordsCompleti: [],
+  rullinoAttivo: "praga",
   elementi: [],
   aperte: new Set(),
   ultimoNumeroColonne: null,
@@ -183,6 +185,37 @@ function estraiBucketColoriDaImmagine(url) {
   });
 }
 
+function calcolaSaturazioneRgb(r, g, b) {
+  const max = Math.max(r, g, b);
+  const min = Math.min(r, g, b);
+  if (max === 0) return 0;
+  return (max - min) / max;
+}
+
+function isRullinoBiancoENero(tuttiCandidati) {
+  if (!Array.isArray(tuttiCandidati) || tuttiCandidati.length === 0) return true;
+
+  let pesoTotale = 0;
+  let pesoSaturato = 0;
+  let sommaSaturazionePesata = 0;
+
+  tuttiCandidati.forEach((c) => {
+    const peso = c.punteggio || 0;
+    pesoTotale += peso;
+    sommaSaturazionePesata += (c.saturazione || 0) * peso;
+    if ((c.saturazione || 0) >= 0.22) {
+      pesoSaturato += peso;
+    }
+  });
+
+  if (pesoTotale === 0) return true;
+
+  const saturazioneMedia = sommaSaturazionePesata / pesoTotale;
+  const quotaColorata = pesoSaturato / pesoTotale;
+
+  return saturazioneMedia < 0.14 && quotaColorata < 0.08;
+}
+
 function calcolaPaletteRiassuntivaRullino(bucketPerFoto, numeroColori = 4) {
   const aggregati = new Map();
 
@@ -192,17 +225,62 @@ function calcolaPaletteRiassuntivaRullino(bucketPerFoto, numeroColori = 4) {
 
     listaBucket.forEach((b) => {
       const chiave = `${b.r},${b.g},${b.b}`;
-      const corrente = aggregati.get(chiave) || { r: b.r, g: b.g, b: b.b, punteggio: 0 };
+      const corrente = aggregati.get(chiave) || {
+        r: b.r,
+        g: b.g,
+        b: b.b,
+        punteggio: 0,
+        saturazione: calcolaSaturazioneRgb(b.r, b.g, b.b)
+      };
       corrente.punteggio += b.peso / totaleFoto;
       aggregati.set(chiave, corrente);
     });
   });
 
-  const ordinati = Array.from(aggregati.values()).sort((a, b) => b.punteggio - a.punteggio);
-  const selezionati = [];
-  const sogliaDistanza = 48;
+  const tuttiCandidati = Array.from(aggregati.values());
+  if (tuttiCandidati.length === 0) {
+    return PALETTE_FALLBACK_RULLINO;
+  }
 
-  for (const candidato of ordinati) {
+  const biancoENero = isRullinoBiancoENero(tuttiCandidati);
+  let listaOrdinata;
+
+  if (biancoENero) {
+    listaOrdinata = tuttiCandidati
+      .map((c) => {
+        const lum = Math.round(0.299 * c.r + 0.587 * c.g + 0.114 * c.b);
+        return {
+          r: lum,
+          g: lum,
+          b: lum,
+          punteggio: c.punteggio,
+          saturazione: 0
+        };
+      })
+      .sort((a, b) => b.punteggio - a.punteggio);
+  } else {
+    const sogliaSaturazioneColore = 0.22;
+    const candidatiColorati = tuttiCandidati
+      .filter((c) => c.saturazione >= sogliaSaturazioneColore)
+      .sort(
+        (a, b) =>
+          b.punteggio * (1 + b.saturazione * 2.2) - a.punteggio * (1 + a.saturazione * 2.2)
+      );
+
+    const candidatiNeutri = tuttiCandidati
+      .filter((c) => c.saturazione < sogliaSaturazioneColore)
+      .sort((a, b) => b.punteggio - a.punteggio);
+
+    listaOrdinata =
+      candidatiColorati.length >= 2
+        ? [...candidatiColorati, ...candidatiNeutri]
+        : tuttiCandidati.sort((a, b) => b.punteggio - a.punteggio);
+  }
+
+  const selezionati = [];
+  const sogliaDistanza = biancoENero ? 36 : 48;
+
+  for (const candidato of listaOrdinata) {
     const troppoVicino = selezionati.some((s) => {
       const dr = s.r - candidato.r;
       const dg = s.g - candidato.g;
@@ -217,7 +295,7 @@ function calcolaPaletteRiassuntivaRullino(bucketPerFoto, numeroColori = 4) {
   }
 
   if (selezionati.length < numeroColori) {
-    for (const candidato of ordinati) {
+    for (const candidato of listaOrdinata) {
       if (!selezionati.includes(candidato)) {
         selezionati.push(candidato);
       }
@@ -226,12 +304,12 @@ function calcolaPaletteRiassuntivaRullino(bucketPerFoto, numeroColori = 4) {
   }
 
   selezionati.sort(
-    (a, b) => 0.299 * a.r + 0.587 * a.g + 0.114 * a.b - (0.299 * b.r + 0.587 * b.g + 0.114 * b.b)
+    (a, b) =>
+      0.299 * a.r +
+      0.587 * a.g +
+      0.114 * a.b -
+      (0.299 * b.r + 0.587 * b.g + 0.114 * b.b)
   );
-
-  if (selezionati.length === 0) {
-    return PALETTE_FALLBACK_RULLINO;
-  }
 
   return selezionati.map((c) => rgbToHex(c.r, c.g, c.b));
 }
@@ -432,6 +510,31 @@ function parseCSV(testoCSV) {
       });
       return record;
     });
+}
+
+function appartieneARullino(foto, rullino) {
+  const idNorm = String(foto.id || "").trim().toLowerCase();
+  const cittaNorm = String(foto["città"] || foto.citta || "").trim().toLowerCase();
+
+  if (rullino === "lisbona-sintra") {
+    return (
+      idNorm.startsWith("r02") ||
+      cittaNorm === "lisbona" ||
+      cittaNorm === "sintra" ||
+      cittaNorm.includes("lisbona") ||
+      cittaNorm.includes("sintra")
+    );
+  }
+
+  return idNorm.startsWith("r01") || cittaNorm === "praga" || cittaNorm.includes("praga");
+}
+
+function aggiornaBottoniRullinoUI() {
+  document.querySelectorAll(".btn-rullino[data-rullino]").forEach((btn) => {
+    const attivo = btn.dataset.rullino === statoArchivio.rullinoAttivo;
+    btn.classList.toggle("is-attivo", attivo);
+    btn.setAttribute("aria-pressed", attivo ? "true" : "false");
+  });
 }
 
 function creaRigaDato(etichetta, valore) {
@@ -755,6 +858,43 @@ function creaElementoArchivio(foto, indice) {
   return item;
 }
 
+function renderizzaRullinoAttivo() {
+  const statoEl = document.getElementById("stato-archivio");
+  const listaEl = document.getElementById("lista-archivio");
+  if (!statoEl || !listaEl) return;
+
+  aggiornaBottoniRullinoUI();
+
+  const sessioneId = ++statoArchivio.caricamentoSessioneId;
+  statoArchivio.aperte.clear();
+  statoArchivio.elementi = [];
+  statoArchivio.ultimoNumeroColonne = null;
+  aggiornaPulsanteChiudiTutte();
+  renderPaletteRullino(PALETTE_FALLBACK_RULLINO);
+
+  const recordFiltrati = statoArchivio.recordsCompleti.filter((foto) =>
+    appartieneARullino(foto, statoArchivio.rullinoAttivo)
+  );
+
+  listaEl.innerHTML = "";
+
+  if (recordFiltrati.length === 0) {
+    statoEl.textContent = "Nessuna fotografia disponibile per questo rullino.";
+    return;
+  }
+
+  statoEl.textContent = "";
+  statoArchivio.elementi = recordFiltrati.map((foto, idx) => creaElementoArchivio(foto, idx));
+  montaElementiALotti(sessioneId);
+  aggiornaPaletteRullino(recordFiltrati, sessioneId);
+}
+
+function impostaRullinoAttivo(nuovoRullino) {
+  if (!nuovoRullino) return;
+  statoArchivio.rullinoAttivo = nuovoRullino;
+  renderizzaRullinoAttivo();
+}
+
 async function caricaArchivio() {
   const statoEl = document.getElementById("stato-archivio");
   const listaEl = document.getElementById("lista-archivio");
@@ -762,10 +902,12 @@ async function caricaArchivio() {
   if (!statoEl || !listaEl) return;
 
   const sessioneId = ++statoArchivio.caricamentoSessioneId;
+  statoArchivio.recordsCompleti = [];
   statoArchivio.aperte.clear();
   statoArchivio.elementi = [];
   statoArchivio.ultimoNumeroColonne = null;
   aggiornaPulsanteChiudiTutte();
+  aggiornaBottoniRullinoUI();
   renderPaletteRullino(PALETTE_FALLBACK_RULLINO);
 
   // 1. Stato: caricamento
@@ -792,10 +934,23 @@ async function caricaArchivio() {
     }
 
     // 2. Stato: dati
-    statoEl.textContent = "";
-    statoArchivio.elementi = recordValidi.map((foto, idx) => creaElementoArchivio(foto, idx));
-    montaElementiALotti(sessioneId);
-    aggiornaPaletteRullino(recordValidi, sessioneId);
+    statoArchivio.recordsCompleti = recordValidi;
+
+    const targetHash = ottieniTargetHashFoto();
+    if (targetHash) {
+      const matchTarget = recordValidi.find((foto) => {
+        const idNorm = generaSlugFoto(foto.id);
+        const titoloNorm = generaSlugFoto(foto.titolo);
+        return targetHash === idNorm || targetHash === titoloNorm;
+      });
+      if (matchTarget) {
+        statoArchivio.rullinoAttivo = appartieneARullino(matchTarget, "lisbona-sintra")
+          ? "lisbona-sintra"
+          : "praga";
+      }
+    }
+
+    renderizzaRullinoAttivo();
   } catch (errore) {
     if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
     // 4. Stato: errore
@@ -1458,6 +1613,12 @@ async function inizializzaPaginaLuoghi(tentativo = 0) {
 
 document.addEventListener("DOMContentLoaded", () => {
   aggiornaScrollUI();
+
+  document.querySelectorAll(".btn-rullino[data-rullino]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      impostaRullinoAttivo(btn.dataset.rullino);
+    });
+  });
 
   const btnTornaSu = document.getElementById("torna-su");
   if (btnTornaSu) {

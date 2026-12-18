@@ -170,6 +170,36 @@ h3 {
   margin-bottom: 0.6rem;
 }
 
+.selettore-rullini {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.45rem;
+}
+
+.btn-rullino {
+  font-family: var(--font-nav);
+  font-size: 0.75rem;
+  font-weight: 700;
+  line-height: 1.2;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  background-color: var(--colore-scuro);
+  color: var(--colore-chiaro);
+  border: 1px solid var(--colore-chiaro);
+  padding: 0.35rem 0.65rem;
+  transition: background-color 0.18s ease, color 0.18s ease;
+}
+
+.btn-rullino:hover,
+.btn-rullino:focus-visible {
+  background-color: rgba(255, 255, 245, 0.16);
+}
+
+.btn-rullino.is-attivo {
+  background-color: var(--colore-chiaro);
+  color: var(--colore-scuro);
+}
+
 .etichetta-rullino {
   margin: 0;
   display: inline-block;
@@ -185,16 +215,6 @@ h3 {
   padding: 0.35rem 0.65rem;
 }
 
-.descrizione-rullino {
-  width: 100%;
-  max-width: none;
-  margin: 0 0 1rem;
-  text-align: left;
-  font-size: 0.92rem;
-  line-height: 1.5;
-  opacity: 0.88;
-}
-
 /* Riquadro palette: larghezza quanto tutta la colonna del contenitore, altezza compatta */
 .palette-rullino {
   position: relative;
@@ -203,7 +223,19 @@ h3 {
   border: 1px solid var(--bordo);
   background-color: var(--colore-scuro);
   color: var(--colore-chiaro);
-  margin-bottom: 1.25rem;
+  margin-bottom: 0.45rem;
+}
+
+.descrizione-rullino {
+  width: 100%;
+  max-width: none;
+  margin: 0 0 1.25rem;
+  text-align: left;
+  font-family: var(--font-nav);
+  font-size: 0.72rem;
+  line-height: 1.45;
+  letter-spacing: 0.03em;
+  opacity: 0.68;
 }
 
 .palette-rullino__campioni {
@@ -1040,7 +1072,8 @@ img {
   .dettaglio-luogo__link,
   .scatto-bottone,
   .btn-colonna-luoghi,
-  .box-wikipedia {
+  .box-wikipedia,
+  .btn-rullino {
     transition: none;
   }
 
