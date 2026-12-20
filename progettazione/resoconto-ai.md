@@ -97,3 +97,25 @@
 ### Quali problemi sono stati risolti
 - Eliminata la sovrapposizione tra i controlli/attribuzioni della mappa Leaflet e l'header `sticky` durante lo scroll (`z-index: 1200` sull'header e `isolation: isolate; z-index: 1;` su `.mappa-archivio`).
 - Permessa la deselezione pulita di un luogo cliccando nuovamente sul pulsante attivo della lista, chiudendo il riquadro dettaglio e i popup associati.
+
+## Sessione 6 — Inversione cromatica di Luoghi, pulizia testi/conteggi e rifinitura allineamenti
+
+### Che cosa è stato chiesto
+- Personalizzare la pagina `luoghi.html` invertendo i colori rispetto all'archivio (`#1e1e24` come sfondo generale e `#FFFFF5` per i riquadri/elementi interni), uniformare i footer a `"Archivio fotografico di Greta Boarella"`, ripulire il riquadro Wikipedia (bordo superiore simmetrico e rimozione del badge `"Contesto"`), rimuovere il titolo di città dalle singole sezioni e posizionare il contatore delle foto della città allineato al bordo inferiore dei pulsanti filtro.
+- Rimuovere i numeri identificativi/conteggi dalle liste luoghi delle città, dai popup e dalle descrizioni della mappa generale e dall'intestazione del contatore riassuntivo.
+- Allineare la distanza verticale del numero di foto delle città specifiche dalla mappa a quella del contatore della mappa riassuntiva, fornendo i codici completi aggiornati di `luoghi.html`, `stile.css` e `app.js`.
+
+### Che cosa è stato usato, modificato o scartato
+- **Usato:** classe `.tema-luoghi-invertito` su `luoghi.html`, variabili CSS condivise in `stile.css`, logica Leaflet/CARTO, paginazione per città e helper di formattazione (`pulisciTitoloLuogo`) in `app.js`.
+- **Modificato:**
+  - In `luoghi.html`: applicato il tema invertito, mantenuta la barra filtro città con `#conteggio-citta-attiva` e aggiornato il footer a `"Archivio fotografico di Greta Boarella"`.
+  - In `stile.css`: configurata `.barra-citta-luoghi` con `align-items: flex-end`, compensazione ottica su `.conteggio-mappa-citta` (`line-height: 1; padding-bottom: 0.1rem;`) e spaziatura inferiore (`margin-bottom: 0.75rem`, con `margin-bottom: 0` su `.selettore-luoghi-sezione`) per pareggiare la distanza dalla mappa rispetto a `.intestazione-sezione-mappa`; rifiniti bordo superiore simmetrico e rimozione del badge nel riquadro Wikipedia; allineati i footer tra le pagine.
+  - In `app.js`: rimossi i conteggi foto dai popup, dal riquadro di dettaglio e dall'intestazione della mappa generale; introdotto `pulisciTitoloLuogo` per ripulire i titoli visualizzati in lista, popup e box di dettaglio delle singole città.
+- **Scartato:** allineamento verticale centrato (`align-items: center`) per `#conteggio-citta-attiva` rispetto ai pulsanti città, badge `"Contesto"` nel box Wikipedia e visualizzazione dei conteggi foto/prefissi numerici nei popup e nelle descrizioni della mappa.
+
+### Come è stato verificato
+- Controlli visivi tramite screenshot dell'interfaccia di `luoghi.html` (allineamento inferiore del contatore rispetto ai pulsanti, distanza dalla mappa, popup e box di dettaglio) e revisione dei codici completi forniti per `luoghi.html`, `stile.css` e `app.js`.
+
+### Quali problemi sono stati risolti
+- Allineato il numero di foto della città al bordo inferiore dei pulsanti di selezione e resa omogenea la distanza verticale dalle mappe tra sezione riassuntiva e sezioni città.
+- Chiarito che le stringhe residue nello screenshot (come `r01-03 — Veduta sui tetti 01`) provenivano dai campi `id`/`titolo` del CSV e non dal contatore di foto, applicando la pulizia lato client in `app.js`.

@@ -14,7 +14,7 @@
   >
   <link rel="stylesheet" href="stile.css">
 </head>
-<body>
+<body class="tema-luoghi-invertito">
   <header class="header-sito">
     <div class="contenitore">
       <nav class="nav-principale" aria-label="Navigazione principale">
@@ -35,12 +35,29 @@
         <span id="conteggio-generale" class="meta-mappa"></span>
       </div>
       <div class="mappa-pannello">
-        <div
-          id="mappa-generale"
-          class="mappa-archivio mappa-archivio--generale"
-          aria-label="Mappa generale delle fotografie geolocalizzate"
-        ></div>
+        <div id="mappa-generale" class="mappa-archivio mappa-archivio--generale"></div>
         <div id="dettaglio-generale" class="dettaglio-luogo" hidden></div>
+      </div>
+    </section>
+
+    <section class="selettore-luoghi-sezione" aria-label="Seleziona città">
+      <div class="intestazione-sezione-mappa">
+        <h2>Città</h2>
+        <span id="conteggio-citta-luoghi" class="meta-mappa"></span>
+      </div>
+      <div class="barra-citta-luoghi">
+        <div id="selettore-citta-luoghi" class="selettore-rullini" role="group" aria-label="Seleziona città">
+          <button type="button" class="btn-rullino is-attivo" data-citta-filtro="praga" aria-pressed="true">
+            Praga
+          </button>
+          <button type="button" class="btn-rullino" data-citta-filtro="lisbona" aria-pressed="false">
+            Lisbona
+          </button>
+          <button type="button" class="btn-rullino" data-citta-filtro="sintra" aria-pressed="false">
+            Sintra
+          </button>
+        </div>
+        <span id="conteggio-citta-attiva" class="conteggio-mappa-citta"></span>
       </div>
     </section>
 
@@ -54,7 +71,7 @@
 
   <footer class="footer-sito">
     <div class="contenitore">
-      <p>Archivio fotografico di viaggio — Progetto Ipermedia e AI</p>
+      <p>Archivio fotografico di Greta Boarella</p>
     </div>
   </footer>
 

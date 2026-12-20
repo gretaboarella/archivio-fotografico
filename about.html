@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>About — Rullini e Paesaggi di Viaggio</title>
+  <title>About — Archivio fotografico</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -12,41 +12,43 @@
 <body>
   <header class="header-sito">
     <div class="contenitore">
-      <nav class="nav-principale" aria-label="Menu principale">
-        <a href="about.html" class="nav-voce nav-voce--sinistra" aria-current="page">about</a>
-        <a href="index.html" class="nav-voce nav-voce--centro">archivio</a>
-        <a href="luoghi.html" class="nav-voce nav-voce--destra">luoghi</a>
+      <nav class="nav-principale" aria-label="Navigazione principale">
+        <a class="nav-voce nav-voce--sinistra" href="about.html" aria-current="page">About</a>
+        <a class="nav-voce nav-voce--centro" href="index.html">Archivio</a>
+        <a class="nav-voce nav-voce--destra" href="luoghi.html">Luoghi</a>
       </nav>
     </div>
   </header>
 
   <main class="contenitore">
-    <h1>Il progetto d'archivio</h1>
-    <p>Questo spazio raccoglie e cataloga rullini fotografici e scatti di paesaggio realizzati durante diversi viaggi, mettendo in relazione le immagini con la geografia dei luoghi e le opere incontrate lungo il percorso.</p>
+    <h1>About</h1>
+    <p>
+      Questo archivio raccoglie fotografie di viaggio organizzate per rullino, luoghi e metadati essenziali.
+    </p>
 
-    <section aria-labelledby="metodo-archivio">
-      <h2 id="metodo-archivio">Come leggere l'archivio</h2>
-      <div class="griglia-cards">
-        <article class="card">
-          <h3>Rullini e palette</h3>
-          <p>Ogni scatto è catalogato per rullino, contesto visivo e gamma cromatica dominante estratta dall'immagine.</p>
-          <a href="index.html">Esplora l'archivio</a>
-        </article>
-        <article class="card">
-          <h3>Luoghi e opere</h3>
-          <p>I punti di scatto sono collegati ai riferimenti geografici e alle opere presenti nei territori attraversati.</p>
-          <a href="luoghi.html">Vai ai luoghi</a>
-        </article>
-      </div>
+    <section class="griglia-cards" aria-label="Informazioni sul progetto">
+      <article class="card">
+        <h2>Il progetto</h2>
+        <p>
+          Un catalogo digitale pensato per consultare le immagini in modo continuo, aprire le schede descrittive direttamente nella griglia e navigare tra le coordinate geografiche.
+        </p>
+      </article>
+
+      <article class="card">
+        <h2>Struttura e dati</h2>
+        <p>
+          Le fotografie, i titoli, i metodi e le coordinate sono collegati a un foglio esterno così da mantenere l'archivio aggiornabile senza riscrivere le pagine.
+        </p>
+      </article>
     </section>
   </main>
 
   <footer class="footer-sito">
     <div class="contenitore">
-      <p>Progetto per il corso di Ipermedia e AI — Archivio fotografico di viaggio.</p>
+      <p>Archivio fotografico di Greta Boarella</p>
     </div>
   </footer>
 
-  <script src="app.js"></script>
+  <script src="app.js" defer></script>
 </body>
 </html>

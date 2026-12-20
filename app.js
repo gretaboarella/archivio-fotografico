@@ -27,6 +27,8 @@ let statoPaletteTimerId = null;
 let mappaGeneraleLuoghi = null;
 let layerGeneraleLuoghi = null;
 const istanzeMappeCitta = [];
+let cittaAttivaLuoghi = "praga";
+let blocchiCittaLuoghi = [];
 
 function calcolaSogliaTornaSu() {
   const griglia = document.getElementById("lista-archivio");
@@ -516,14 +518,12 @@ function appartieneARullino(foto, rullino) {
   const idNorm = String(foto.id || "").trim().toLowerCase();
   const cittaNorm = String(foto["città"] || foto.citta || "").trim().toLowerCase();
 
-  if (rullino === "lisbona-sintra") {
-    return (
-      idNorm.startsWith("r02") ||
-      cittaNorm === "lisbona" ||
-      cittaNorm === "sintra" ||
-      cittaNorm.includes("lisbona") ||
-      cittaNorm.includes("sintra")
-    );
+  if (rullino === "lisbona") {
+    return cittaNorm === "lisbona" || cittaNorm.includes("lisbona");
+  }
+
+  if (rullino === "sintra") {
+    return cittaNorm === "sintra" || cittaNorm.includes("sintra");
   }
 
   return idNorm.startsWith("r01") || cittaNorm === "praga" || cittaNorm.includes("praga");
@@ -910,7 +910,6 @@ async function caricaArchivio() {
   aggiornaBottoniRullinoUI();
   renderPaletteRullino(PALETTE_FALLBACK_RULLINO);
 
-  // 1. Stato: caricamento
   listaEl.innerHTML = "";
   statoEl.textContent = "Caricamento delle fotografie in corso...";
 
@@ -927,13 +926,11 @@ async function caricaArchivio() {
       (item) => item.immagine && (item.titolo || item.id)
     );
 
-    // 3. Stato: nessun dato
     if (recordValidi.length === 0) {
       statoEl.textContent = "Nessuna fotografia disponibile al momento nell'archivio.";
       return;
     }
 
-    // 2. Stato: dati
     statoArchivio.recordsCompleti = recordValidi;
 
     const targetHash = ottieniTargetHashFoto();
@@ -944,16 +941,25 @@ async function caricaArchivio() {
         return targetHash === idNorm || targetHash === titoloNorm;
       });
       if (matchTarget) {
-        statoArchivio.rullinoAttivo = appartieneARullino(matchTarget, "lisbona-sintra")
-          ? "lisbona-sintra"
-          : "praga";
+        const cittaMatch = String(matchTarget["città"] || matchTarget.citta || "")
+          .trim()
+          .toLowerCase();
+        if (cittaMatch.includes("sintra")) {
+          statoArchivio.rullinoAttivo = "sintra";
+        } else if (
+          cittaMatch.includes("lisbona") ||
+          String(matchTarget.id || "").trim().toLowerCase().startsWith("r02")
+        ) {
+          statoArchivio.rullinoAttivo = "lisbona";
+        } else {
+          statoArchivio.rullinoAttivo = "praga";
+        }
       }
     }
 
     renderizzaRullinoAttivo();
   } catch (errore) {
     if (sessioneId !== statoArchivio.caricamentoSessioneId) return;
-    // 4. Stato: errore
     listaEl.innerHTML = "";
     statoEl.textContent =
       "Non è stato possibile caricare l'archivio in questo momento. Riprova più tardi.";
@@ -971,6 +977,20 @@ function determinaCittaLuoghi(foto) {
 
   const luogo = (foto.luogo || "").trim();
   return luogo || "Altro luogo";
+}
+
+function normalizzaSlugCitta(testo) {
+  return String(testo || "")
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-|-$/g, "");
+}
+
+function pulisciTitoloLuogo(titolo) {
+  return String(titolo || "")
+    .replace(/\s+\d+$/, "")
+    .trim();
 }
 
 function estraiScattiGeolocalizzati(records) {
@@ -1009,10 +1029,7 @@ function raggruppaScattiPerCitta(scatti) {
 
   return Array.from(perCitta.entries()).map(([citta, foto]) => ({
     citta,
-    slug: citta
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, "-")
-      .replace(/^-|-$/g, ""),
+    slug: normalizzaSlugCitta(citta),
     foto
   }));
 }
@@ -1147,7 +1164,6 @@ function renderStatoWikipedia(boxEl, stato, payload = {}) {
   boxEl.innerHTML = `
     <div class="box-wikipedia__intestazione">
       <h3 class="box-wikipedia__titolo">Informazioni sul luogo</h3>
-      <span class="box-wikipedia__badge">Contesto</span>
     </div>
     <p class="box-wikipedia__estratto">${escapeHtmlLuoghi(estratto)}</p>
     ${notaLicenza}
@@ -1208,6 +1224,53 @@ async function caricaContestoWikipediaCitta(gruppo, boxEl) {
   }
 }
 
+function aggiornaBottoniCittaLuoghiUI() {
+  document.querySelectorAll(".btn-rullino[data-citta-filtro]").forEach((btn) => {
+    const attivo = btn.dataset.cittaFiltro === cittaAttivaLuoghi;
+    btn.classList.toggle("is-attivo", attivo);
+    btn.setAttribute("aria-pressed", attivo ? "true" : "false");
+  });
+}
+
+function impostaCittaAttivaLuoghi(slugCitta, scorri = false) {
+  const targetSlug = normalizzaSlugCitta(slugCitta);
+  if (!targetSlug) return;
+
+  cittaAttivaLuoghi = targetSlug;
+  aggiornaBottoniCittaLuoghiUI();
+
+  const conteggioEl = document.getElementById("conteggio-citta-attiva");
+  let bloccoAttivo = null;
+  let etichettaAttiva = "";
+
+  blocchiCittaLuoghi.forEach(({ slug, blocco, mappaCitta, aggiornaPaginaLuoghi, etichettaFoto }) => {
+    const visibile = slug === targetSlug;
+    blocco.hidden = !visibile;
+
+    if (visibile) {
+      bloccoAttivo = blocco;
+      etichettaAttiva = etichettaFoto || "";
+      setTimeout(() => {
+        mappaCitta.invalidateSize();
+        aggiornaPaginaLuoghi();
+      }, 60);
+    }
+  });
+
+  if (conteggioEl) {
+    conteggioEl.textContent = etichettaAttiva;
+  }
+
+  if (scorri && bloccoAttivo) {
+    const riduciMovimento =
+      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    bloccoAttivo.scrollIntoView({
+      behavior: riduciMovimento ? "auto" : "smooth",
+      block: "start"
+    });
+  }
+}
+
 function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
   const container = document.getElementById("mappa-generale");
   const conteggioEl = document.getElementById("conteggio-generale");
@@ -1215,10 +1278,12 @@ function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
 
   if (!container || typeof L === "undefined") return;
 
+  const coloreMarker = "#1e1e24";
+
   if (conteggioEl) {
     conteggioEl.textContent = `${gruppiCitta.length} ${
       gruppiCitta.length === 1 ? "città" : "città"
-    } · ${tuttiScatti.length} ${tuttiScatti.length === 1 ? "foto" : "foto"}`;
+    }`;
   }
 
   if (!mappaGeneraleLuoghi) {
@@ -1237,6 +1302,7 @@ function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
       perPunto.set(chiavePunto, {
         luogo: s.luogo,
         citta: s.citta,
+        slugCitta: normalizzaSlugCitta(s.citta),
         lat: s.lat,
         lon: s.lon,
         foto: []
@@ -1248,17 +1314,15 @@ function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
   perPunto.forEach((punto) => {
     const marker = L.circleMarker([punto.lat, punto.lon], {
       radius: 8,
-      color: "#1e1e24",
+      color: coloreMarker,
       weight: 2,
-      fillColor: "#1e1e24",
+      fillColor: coloreMarker,
       fillOpacity: 0.88
     });
 
     marker.bindPopup(`
       <span class="popup-titolo">${escapeHtmlLuoghi(punto.luogo)}</span>
-      <span class="popup-meta">${escapeHtmlLuoghi(punto.citta)} · ${punto.foto.length} ${
-        punto.foto.length === 1 ? "foto" : "foto"
-      }</span>
+      <span class="popup-meta">${escapeHtmlLuoghi(punto.citta)}</span>
     `);
 
     marker.on("click", () => {
@@ -1268,11 +1332,13 @@ function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
       aggiornaBoxDettaglioLuogo(
         dettaglioBox,
         punto.luogo,
-        `${punto.citta} · ${punto.foto.length} ${punto.foto.length === 1 ? "foto" : "foto"}`,
+        punto.citta,
         punto.lat,
         punto.lon,
         urlScopri
       );
+
+      impostaCittaAttivaLuoghi(punto.slugCitta, true);
     });
 
     marker.addTo(layerGeneraleLuoghi);
@@ -1300,54 +1366,57 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
   const contenitoreSezioni = document.getElementById("sezioni-citta");
   if (!contenitoreSezioni || typeof L === "undefined") return;
 
+  const coloreMarker = "#1e1e24";
+
   istanzeMappeCitta.forEach((m) => m.remove());
   istanzeMappeCitta.length = 0;
+  blocchiCittaLuoghi = [];
   contenitoreSezioni.innerHTML = "";
 
   const targetMappa = ottieniTargetHashMappa();
   const attivazioniPendenti = [];
 
   gruppiCitta.forEach((gruppo, idxCitta) => {
+    const slugCitta = gruppo.slug || normalizzaSlugCitta(gruppo.citta) || `citta-${idxCitta}`;
     const blocco = document.createElement("article");
     blocco.className = "blocco-citta";
+    blocco.dataset.cittaSlug = slugCitta;
 
-    const idMappa = `mappa-citta-${gruppo.slug || idxCitta}`;
-    const idDettaglio = `dettaglio-citta-${gruppo.slug || idxCitta}`;
-    const idWiki = `wiki-${gruppo.slug || idxCitta}`;
+    const idMappa = `mappa-citta-${slugCitta}`;
+    const idDettaglio = `dettaglio-citta-${slugCitta}`;
+    const idWiki = `wiki-${slugCitta}`;
+    const numFotoCitta = gruppo.foto.length;
+    const etichettaFotoCitta = `${numFotoCitta} ${numFotoCitta === 1 ? "foto" : "foto"}`;
 
     blocco.innerHTML = `
-      <div class="intestazione-sezione-mappa">
-        <h2>${escapeHtmlLuoghi(gruppo.citta)}</h2>
-        <span class="meta-mappa">${gruppo.foto.length} ${
-          gruppo.foto.length === 1 ? "foto geolocalizzata" : "foto geolocalizzate"
-        }</span>
-      </div>
-      <div class="layout-citta">
-        <div class="mappa-pannello">
-          <div
-            id="${idMappa}"
-            class="mappa-archivio"
-            aria-label="Mappa delle fotografie di ${escapeHtmlLuoghi(gruppo.citta)}"
-          ></div>
-          <div id="${idDettaglio}" class="dettaglio-luogo" hidden></div>
-        </div>
-        <div class="colonna-luoghi-pannello">
-          <ul
-            class="lista-scatti-citta lista-scatti-citta--paginata"
-            aria-label="Fotografie di ${escapeHtmlLuoghi(gruppo.citta)}"
-          ></ul>
-          <div class="navigazione-colonne-luoghi">
-            <button type="button" class="btn-colonna-luoghi btn-colonna-prev" aria-label="Colonna precedente di luoghi">
-              ← Indietro
-            </button>
-            <span class="indicatore-colonna-luoghi" aria-live="polite">1 / 1</span>
-            <button type="button" class="btn-colonna-luoghi btn-colonna-next" aria-label="Colonna successiva di luoghi">
-              Avanti →
-            </button>
+      <div class="riquadro-citta">
+        <div class="layout-citta">
+          <div class="mappa-pannello">
+            <div
+              id="${idMappa}"
+              class="mappa-archivio"
+              aria-label="Mappa delle fotografie di ${escapeHtmlLuoghi(gruppo.citta)}"
+            ></div>
+            <div id="${idDettaglio}" class="dettaglio-luogo" hidden></div>
+          </div>
+          <div class="colonna-luoghi-pannello">
+            <ul
+              class="lista-scatti-citta lista-scatti-citta--paginata"
+              aria-label="Fotografie di ${escapeHtmlLuoghi(gruppo.citta)}"
+            ></ul>
+            <div class="navigazione-colonne-luoghi">
+              <button type="button" class="btn-colonna-luoghi btn-colonna-prev" aria-label="Colonna precedente di luoghi">
+                ← Indietro
+              </button>
+              <span class="indicatore-colonna-luoghi" aria-live="polite">1 / 1</span>
+              <button type="button" class="btn-colonna-luoghi btn-colonna-next" aria-label="Colonna successiva di luoghi">
+                Avanti →
+              </button>
+            </div>
           </div>
         </div>
+        <div id="${idWiki}" class="box-wikipedia" aria-live="polite"></div>
       </div>
-      <div id="${idWiki}" class="box-wikipedia" aria-live="polite"></div>
     `;
 
     contenitoreSezioni.appendChild(blocco);
@@ -1463,10 +1532,10 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
         btn.setAttribute("aria-pressed", attivo ? "true" : "false");
       });
 
-      const etichettaFoto = scatto.id ? `${scatto.id} — ${scatto.titolo}` : scatto.titolo;
+      const titoloPulito = pulisciTitoloLuogo(scatto.titolo) || scatto.titolo;
       aggiornaBoxDettaglioLuogo(
         dettaglioEl,
-        etichettaFoto,
+        titoloPulito,
         scatto.luogo,
         scatto.lat,
         scatto.lon,
@@ -1484,16 +1553,15 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
     gruppo.foto.forEach((scatto) => {
       const marker = L.circleMarker([scatto.lat, scatto.lon], {
         radius: 7,
-        color: "#1e1e24",
+        color: coloreMarker,
         weight: 2,
-        fillColor: "#1e1e24",
+        fillColor: coloreMarker,
         fillOpacity: 0.88
       });
 
+      const titoloPulito = pulisciTitoloLuogo(scatto.titolo) || scatto.titolo;
       marker.bindPopup(`
-        <span class="popup-titolo">${escapeHtmlLuoghi(
-          scatto.id ? `${scatto.id} — ${scatto.titolo}` : scatto.titolo
-        )}</span>
+        <span class="popup-titolo">${escapeHtmlLuoghi(titoloPulito)}</span>
         <span class="popup-meta">${escapeHtmlLuoghi(scatto.luogo)}</span>
       `);
 
@@ -1511,7 +1579,7 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
 
       const titoloSpan = document.createElement("span");
       titoloSpan.className = "scatto-bottone__titolo";
-      titoloSpan.textContent = scatto.id ? `${scatto.id} — ${scatto.titolo}` : scatto.titolo;
+      titoloSpan.textContent = titoloPulito;
 
       const luogoSpan = document.createElement("span");
       luogoSpan.className = "scatto-bottone__luogo";
@@ -1534,7 +1602,7 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
           targetMappa === chiaveNorm ||
           targetMappa === titoloNorm
         ) {
-          attivazioniPendenti.push({ blocco, scatto, attivaScatto });
+          attivazioniPendenti.push({ slugCitta, blocco, scatto, attivaScatto });
         }
       }
     });
@@ -1543,27 +1611,43 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
       mappaCitta.fitBounds(bounds, { padding: [32, 32], maxZoom: 16 });
     }
 
+    blocchiCittaLuoghi.push({
+      slug: slugCitta,
+      blocco,
+      mappaCitta,
+      aggiornaPaginaLuoghi,
+      etichettaFoto: etichettaFotoCitta
+    });
+
     setTimeout(() => {
       mappaCitta.invalidateSize();
       aggiornaPaginaLuoghi();
     }, 150);
 
     window.addEventListener("resize", () => {
-      aggiornaPaginaLuoghi();
+      if (!blocco.hidden) {
+        aggiornaPaginaLuoghi();
+      }
+    });
+  });
+
+  document.querySelectorAll(".btn-rullino[data-citta-filtro]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      impostaCittaAttivaLuoghi(btn.dataset.cittaFiltro, false);
     });
   });
 
   if (attivazioniPendenti.length > 0) {
-    const { blocco, scatto, attivaScatto } = attivazioniPendenti[0];
-    const riduciMovimento =
-      window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const { slugCitta, scatto, attivaScatto } = attivazioniPendenti[0];
+    impostaCittaAttivaLuoghi(slugCitta, true);
     setTimeout(() => {
-      blocco.scrollIntoView({
-        behavior: riduciMovimento ? "auto" : "smooth",
-        block: "start"
-      });
       attivaScatto(scatto, true);
     }, 220);
+  } else {
+    const primaDisponibile = blocchiCittaLuoghi.some((b) => b.slug === cittaAttivaLuoghi)
+      ? cittaAttivaLuoghi
+      : blocchiCittaLuoghi[0]?.slug || "praga";
+    impostaCittaAttivaLuoghi(primaDisponibile, false);
   }
 }
 

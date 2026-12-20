@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Archivio — Archivio fotografico</title>
+  <title>Archivio fotografico</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
@@ -21,45 +21,34 @@
   </header>
 
   <main class="contenitore">
-    <h1>Archivio</h1>
-
-    <section class="sezione-palette" aria-label="Palette colori del rullino">
-      <div class="intestazione-rullino">
-        <div class="selettore-rullini" role="group" aria-label="Seleziona rullino">
-          <button
-            type="button"
-            class="btn-rullino is-attivo"
-            data-rullino="praga"
-            aria-pressed="true"
-          >
-            Praga
-          </button>
-          <button
-            type="button"
-            class="btn-rullino"
-            data-rullino="lisbona-sintra"
-            aria-pressed="false"
-          >
-            Lisbona / Sintra
-          </button>
-        </div>
-        <span id="palette-stato" class="palette-rullino__stato" hidden></span>
-        <div id="barra-azioni-archivio" class="barra-azioni-archivio" hidden>
-          <button id="chiudi-tutte-schede" type="button" class="btn-chiudi-tutte">
-            Chiudi tutte
-          </button>
-        </div>
+    <h1>Archivio fotografico</h1>
+    <div class="intestazione-rullino">
+      <div class="selettore-rullini" role="group" aria-label="Seleziona rullino">
+        <button type="button" class="btn-rullino is-attivo" data-rullino="praga" aria-pressed="true">
+          Praga
+        </button>
+        <button type="button" class="btn-rullino" data-rullino="lisbona" aria-pressed="false">
+          Lisbona
+        </button>
+        <button type="button" class="btn-rullino" data-rullino="sintra" aria-pressed="false">
+          Sintra
+        </button>
       </div>
-      <div class="palette-rullino">
-        <div id="palette-campioni" class="palette-rullino__campioni"></div>
+      <div id="barra-azioni-archivio" class="barra-azioni-archivio" hidden>
+        <button id="chiudi-tutte-schede" type="button" class="btn-chiudi-tutte">
+          Chiudi tutte
+        </button>
       </div>
-      <p class="descrizione-rullino">
-        Palette estratta dalle fotografie del rullino attivo: clicca su un colore per copiare il codice esadecimale.
-      </p>
+    </div>
+    <section id="palette-rullino" class="palette-rullino" aria-label="Palette del rullino">
+      <div id="palette-campioni" class="palette-rullino__campioni"></div>
+      <span id="palette-stato" class="palette-rullino__stato" aria-live="polite" hidden></span>
     </section>
-
+    <p class="descrizione-rullino">
+      Palette estratta automaticamente dalle fotografie del rullino. Clicca su un colore per copiare il codice HEX.
+    </p>
     <p id="stato-archivio" role="status" aria-live="polite"></p>
-    <div id="lista-archivio" class="griglia-colonne" aria-label="Galleria fotografica"></div>
+    <div id="lista-archivio" class="griglia-colonne" aria-label="Elenco fotografie"></div>
   </main>
 
   <button id="torna-su" type="button" class="torna-su" hidden aria-label="Torna in cima alla pagina">
@@ -67,18 +56,13 @@
     <span>Su</span>
   </button>
 
-  <div
-    id="lightbox-foto"
-    class="lightbox"
-    role="dialog"
-    aria-modal="true"
-    aria-labelledby="lightbox-titolo"
-    hidden
-  >
+  <div id="lightbox-foto" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-titolo" hidden>
     <div class="lightbox__dialogo">
       <div class="lightbox__barra">
         <span id="lightbox-meta" class="lightbox__meta"></span>
-        <button id="lightbox-chiudi" type="button" class="lightbox__chiudi">Chiudi</button>
+        <button id="lightbox-chiudi" type="button" class="lightbox__chiudi" aria-label="Chiudi ingrandimento">
+          Chiudi
+        </button>
       </div>
       <figure class="lightbox__figura">
         <img id="lightbox-immagine" class="lightbox__immagine" src="" alt="">
@@ -92,7 +76,7 @@
 
   <footer class="footer-sito">
     <div class="contenitore">
-      <p>Archivio fotografico di viaggio — Progetto Ipermedia e AI</p>
+      <p>Archivio fotografico di Greta Boarella</p>
     </div>
   </footer>
 

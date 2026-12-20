@@ -1,7 +1,7 @@
 :root {
   --colore-chiaro: #FFFFF5;
   --colore-scuro: #1e1e24;
-  --grigio-scuro: #3a3a42;
+  --grigio-scuro: #1e1e24;
   --spazio-colonna: 20px;
 
   /* Default: superficie chiara con testo scuro */
@@ -20,6 +20,17 @@
 
 /* Pagina Archivio: sfondo scuro con testo chiaro */
 body.tema-scuro {
+  --bg-pagina: var(--colore-scuro);
+  --bg-superficie: var(--colore-scuro);
+  --testo-principale: var(--colore-chiaro);
+  --testo-secondario: var(--colore-chiaro);
+  --accento: var(--colore-chiaro);
+  --bordo: var(--colore-chiaro);
+  --focus-colore: var(--colore-chiaro);
+}
+
+/* Pagina Luoghi: inversione grigio scuro archivio <-> panna */
+body.tema-luoghi-invertito {
   --bg-pagina: var(--colore-scuro);
   --bg-superficie: var(--colore-scuro);
   --testo-principale: var(--colore-chiaro);
@@ -200,6 +211,63 @@ h3 {
   color: var(--colore-scuro);
 }
 
+/* Selettore città nella pagina Luoghi */
+.selettore-luoghi-sezione {
+  border-top: 1px solid rgba(30, 30, 36, 0.32);
+  padding-top: 1.4rem;
+  margin-bottom: 0;
+}
+
+body.tema-luoghi-invertito .selettore-luoghi-sezione {
+  border-top-color: rgba(255, 255, 245, 0.32);
+}
+
+.barra-citta-luoghi {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 0.75rem 1rem;
+  margin-bottom: 0.75rem;
+}
+
+.barra-citta-luoghi .conteggio-mappa-citta {
+  line-height: 1;
+  padding-bottom: 0.1rem;
+}
+
+body:not(.tema-scuro):not(.tema-luoghi-invertito) .btn-rullino {
+  background-color: var(--colore-chiaro);
+  color: var(--colore-scuro);
+  border-color: var(--colore-scuro);
+}
+
+body:not(.tema-scuro):not(.tema-luoghi-invertito) .btn-rullino:hover,
+body:not(.tema-scuro):not(.tema-luoghi-invertito) .btn-rullino:focus-visible {
+  background-color: rgba(30, 30, 36, 0.08);
+}
+
+body:not(.tema-scuro):not(.tema-luoghi-invertito) .btn-rullino.is-attivo {
+  background-color: var(--colore-scuro);
+  color: var(--colore-chiaro);
+}
+
+body.tema-luoghi-invertito .btn-rullino {
+  background-color: var(--colore-scuro);
+  color: var(--colore-chiaro);
+  border-color: var(--colore-chiaro);
+}
+
+body.tema-luoghi-invertito .btn-rullino:hover,
+body.tema-luoghi-invertito .btn-rullino:focus-visible {
+  background-color: rgba(255, 255, 245, 0.14);
+}
+
+body.tema-luoghi-invertito .btn-rullino.is-attivo {
+  background-color: var(--colore-chiaro);
+  color: var(--colore-scuro);
+}
+
 .etichetta-rullino {
   margin: 0;
   display: inline-block;
@@ -215,7 +283,6 @@ h3 {
   padding: 0.35rem 0.65rem;
 }
 
-/* Riquadro palette: larghezza quanto tutta la colonna del contenitore, altezza compatta */
 .palette-rullino {
   position: relative;
   width: 100%;
@@ -342,7 +409,6 @@ img {
   height: auto;
 }
 
-/* Griglia a colonne verticali indipendenti: spaziatura sempre uniforme */
 .griglia-colonne {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -405,7 +471,6 @@ img {
   display: none;
 }
 
-/* Card larga quanto la colonna, inserita nel flusso per spingere uniformemente ciò che segue */
 .card-espansa {
   width: 100%;
   max-width: 100%;
@@ -417,7 +482,6 @@ img {
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.45);
 }
 
-/* Pulsante fisso Torna su */
 .torna-su {
   position: fixed;
   right: max(1rem, 4%);
@@ -550,7 +614,6 @@ img {
   word-break: break-word;
 }
 
-/* Lightbox per visualizzare la foto ingrandita */
 .lightbox {
   position: fixed;
   inset: 0;
@@ -681,10 +744,6 @@ img {
   }
 }
 
-/* ==========================================================================
-   Griglia e card per la pagina About
-   ========================================================================== */
-
 .griglia-cards {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -709,11 +768,11 @@ img {
 }
 
 /* ==========================================================================
-   Sezione Luoghi e Mappe (card piene grigio scuro con testo chiaro)
+   Sezione Luoghi e Mappe (colori invertiti: riquadri panna, testo #1e1e24)
    ========================================================================== */
 
 .mappa-generale-sezione {
-  margin-bottom: 2.25rem;
+  margin-bottom: 1.5rem;
 }
 
 .intestazione-sezione-mappa {
@@ -727,6 +786,8 @@ img {
 
 .intestazione-sezione-mappa h2 {
   margin: 0;
+  font-family: var(--font-testo);
+  font-weight: 600;
 }
 
 .meta-mappa {
@@ -741,10 +802,16 @@ img {
   display: flex;
   flex-direction: column;
   gap: 0.7rem;
-  border: 1px solid var(--grigio-scuro);
-  background-color: var(--grigio-scuro);
+  border: 1px solid var(--colore-scuro);
+  background-color: var(--colore-scuro);
   color: var(--colore-chiaro);
   padding: 0.7rem;
+}
+
+body.tema-luoghi-invertito .mappa-pannello {
+  border-color: var(--colore-chiaro);
+  background-color: var(--colore-chiaro);
+  color: var(--colore-scuro);
 }
 
 .mappa-archivio {
@@ -755,6 +822,10 @@ img {
   height: 290px;
   border: 1px solid var(--colore-chiaro);
   background-color: #ecece2;
+}
+
+body.tema-luoghi-invertito .mappa-archivio {
+  border-color: var(--colore-scuro);
 }
 
 .mappa-archivio--generale {
@@ -782,6 +853,11 @@ img {
   color: var(--colore-chiaro);
 }
 
+body.tema-luoghi-invertito .dettaglio-luogo__titolo,
+body.tema-luoghi-invertito .dettaglio-luogo__meta {
+  color: var(--colore-scuro);
+}
+
 .dettaglio-luogo__meta {
   margin: 0;
   font-family: var(--font-nav);
@@ -806,7 +882,7 @@ img {
   text-transform: uppercase;
   letter-spacing: 0.06em;
   text-decoration: none;
-  background-color: var(--grigio-scuro);
+  background-color: var(--colore-scuro);
   color: var(--colore-chiaro);
   border: 1px solid var(--colore-chiaro);
   padding: 0.4rem 0.7rem;
@@ -816,7 +892,19 @@ img {
 .dettaglio-luogo__link:hover,
 .dettaglio-luogo__link:focus-visible {
   background-color: var(--colore-chiaro);
-  color: var(--grigio-scuro);
+  color: var(--colore-scuro);
+}
+
+body.tema-luoghi-invertito .dettaglio-luogo__link {
+  background-color: var(--colore-chiaro);
+  color: var(--colore-scuro);
+  border-color: var(--colore-scuro);
+}
+
+body.tema-luoghi-invertito .dettaglio-luogo__link:hover,
+body.tema-luoghi-invertito .dettaglio-luogo__link:focus-visible {
+  background-color: var(--colore-scuro);
+  color: var(--colore-chiaro);
 }
 
 .sezioni-citta {
@@ -825,9 +913,38 @@ img {
   gap: 2.25rem;
 }
 
+.blocco-citta[hidden] {
+  display: none;
+}
+
 .blocco-citta {
-  border-top: 1px solid rgba(58, 58, 66, 0.32);
-  padding-top: 1.4rem;
+  border-top: none;
+  padding-top: 0;
+}
+
+.conteggio-mappa-citta {
+  font-family: var(--font-nav);
+  font-size: 0.75rem;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--testo-principale);
+  opacity: 0.85;
+}
+
+.riquadro-citta {
+  border: 1px solid var(--colore-scuro);
+  background-color: var(--colore-scuro);
+  color: var(--colore-chiaro);
+  padding: 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+body.tema-luoghi-invertito .riquadro-citta {
+  border-color: var(--colore-chiaro);
+  background-color: var(--colore-chiaro);
+  color: var(--colore-scuro);
 }
 
 .layout-citta {
@@ -844,12 +961,19 @@ img {
   }
 }
 
+.riquadro-citta .mappa-pannello,
+.riquadro-citta .colonna-luoghi-pannello {
+  border: none;
+  background-color: transparent;
+  padding: 0;
+}
+
 .colonna-luoghi-pannello {
   display: flex;
   flex-direction: column;
-  justify-content: space-between;
-  border: 1px solid var(--grigio-scuro);
-  background-color: var(--grigio-scuro);
+  justify-content: flex-start;
+  border: 1px solid var(--colore-scuro);
+  background-color: var(--colore-scuro);
   color: var(--colore-chiaro);
   padding: 0.7rem;
   min-height: 306px;
@@ -868,7 +992,7 @@ img {
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
-  flex: 1 1 auto;
+  flex: 0 0 auto;
 }
 
 .scatto-bottone {
@@ -893,8 +1017,26 @@ img {
 
 .scatto-bottone.is-attivo {
   background-color: var(--colore-chiaro);
-  color: var(--grigio-scuro);
+  color: var(--colore-scuro);
   border-color: var(--colore-chiaro);
+}
+
+body.tema-luoghi-invertito .scatto-bottone {
+  background-color: rgba(30, 30, 36, 0.05);
+  color: var(--colore-scuro);
+  border-color: rgba(30, 30, 36, 0.45);
+}
+
+body.tema-luoghi-invertito .scatto-bottone:hover,
+body.tema-luoghi-invertito .scatto-bottone:focus-visible {
+  background-color: rgba(30, 30, 36, 0.12);
+  border-color: var(--colore-scuro);
+}
+
+body.tema-luoghi-invertito .scatto-bottone.is-attivo {
+  background-color: var(--colore-scuro);
+  color: var(--colore-chiaro);
+  border-color: var(--colore-scuro);
 }
 
 .scatto-bottone__titolo {
@@ -916,9 +1058,9 @@ img {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  margin-top: 0.6rem;
-  padding-top: 0.55rem;
-  border-top: 1px solid rgba(255, 255, 245, 0.24);
+  margin-top: 0.5rem;
+  padding-top: 0;
+  border-top: none;
   flex-shrink: 0;
 }
 
@@ -937,7 +1079,18 @@ img {
 .btn-colonna-luoghi:hover:not(:disabled),
 .btn-colonna-luoghi:focus-visible:not(:disabled) {
   background-color: var(--colore-chiaro);
-  color: var(--grigio-scuro);
+  color: var(--colore-scuro);
+}
+
+body.tema-luoghi-invertito .btn-colonna-luoghi {
+  border-color: var(--colore-scuro);
+  color: var(--colore-scuro);
+}
+
+body.tema-luoghi-invertito .btn-colonna-luoghi:hover:not(:disabled),
+body.tema-luoghi-invertito .btn-colonna-luoghi:focus-visible:not(:disabled) {
+  background-color: var(--colore-scuro);
+  color: var(--colore-chiaro);
 }
 
 .btn-colonna-luoghi:disabled {
@@ -954,15 +1107,31 @@ img {
   opacity: 0.85;
 }
 
+body.tema-luoghi-invertito .indicatore-colonna-luoghi {
+  color: var(--colore-scuro);
+}
+
 .box-wikipedia {
   margin-top: var(--spazio-colonna);
-  border: 1px solid var(--grigio-scuro);
-  background-color: var(--grigio-scuro);
+  border: 1px solid var(--colore-scuro);
+  background-color: var(--colore-scuro);
   color: var(--colore-chiaro);
   padding: 0.75rem 0.85rem;
   display: flex;
   flex-direction: column;
   gap: 0.45rem;
+}
+
+.riquadro-citta .box-wikipedia {
+  margin-top: 0.35rem;
+  border: none;
+  border-top: 1px solid rgba(255, 255, 245, 0.24);
+  background-color: transparent;
+  padding: 0.55rem 0 0.15rem;
+}
+
+body.tema-luoghi-invertito .riquadro-citta .box-wikipedia {
+  border-top-color: rgba(30, 30, 36, 0.24);
 }
 
 .box-wikipedia__intestazione {
@@ -977,6 +1146,14 @@ img {
   margin: 0;
   font-size: 0.98rem;
   color: var(--colore-chiaro);
+}
+
+body.tema-luoghi-invertito .box-wikipedia__titolo,
+body.tema-luoghi-invertito .box-wikipedia__badge,
+body.tema-luoghi-invertito .box-wikipedia__estratto,
+body.tema-luoghi-invertito .box-wikipedia__stato,
+body.tema-luoghi-invertito .box-wikipedia__piede {
+  color: var(--colore-scuro);
 }
 
 .box-wikipedia__badge {
@@ -1011,11 +1188,20 @@ img {
   opacity: 0.92;
 }
 
+body.tema-luoghi-invertito .box-wikipedia__piede {
+  border-top-color: rgba(30, 30, 36, 0.24);
+}
+
 .box-wikipedia__fonte a,
 .box-wikipedia__link-voce {
   color: var(--colore-chiaro);
   text-decoration: underline;
   text-underline-offset: 2px;
+}
+
+body.tema-luoghi-invertito .box-wikipedia__fonte a,
+body.tema-luoghi-invertito .box-wikipedia__link-voce {
+  color: var(--colore-scuro);
 }
 
 @media (max-width: 899px) {
@@ -1033,7 +1219,7 @@ img {
 .leaflet-popup-tip {
   background-color: var(--colore-chiaro);
   color: var(--colore-scuro);
-  border: 1px solid var(--grigio-scuro);
+  border: 1px solid var(--colore-scuro);
   border-radius: 0;
   box-shadow: 0 10px 24px rgba(30, 30, 36, 0.22);
 }
