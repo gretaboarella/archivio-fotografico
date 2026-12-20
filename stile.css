@@ -215,7 +215,7 @@ h3 {
 .selettore-luoghi-sezione {
   border-top: 1px solid rgba(30, 30, 36, 0.32);
   padding-top: 1.4rem;
-  margin-bottom: 0;
+  margin-bottom: 0.75rem;
 }
 
 body.tema-luoghi-invertito .selettore-luoghi-sezione {
@@ -228,7 +228,6 @@ body.tema-luoghi-invertito .selettore-luoghi-sezione {
   align-items: flex-end;
   justify-content: space-between;
   gap: 0.75rem 1rem;
-  margin-bottom: 0.75rem;
 }
 
 .barra-citta-luoghi .conteggio-mappa-citta {
@@ -982,6 +981,7 @@ body.tema-luoghi-invertito .riquadro-citta {
 @media (min-width: 900px) {
   .colonna-luoghi-pannello {
     height: 100%;
+    justify-content: space-between;
   }
 }
 
@@ -1058,7 +1058,7 @@ body.tema-luoghi-invertito .scatto-bottone.is-attivo {
   align-items: center;
   justify-content: space-between;
   gap: 0.6rem;
-  margin-top: 0.5rem;
+  margin-top: var(--spazio-colonna);
   padding-top: 0;
   border-top: none;
   flex-shrink: 0;

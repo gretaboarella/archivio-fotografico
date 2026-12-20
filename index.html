@@ -1,13 +1,16 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Archivio fotografico</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@600;700&family=Inter:wght@400;500;600&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="stile.css">
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=Archivo:wght@700&family=Inter:wght@400;500;600;700&family=Space+Mono:wght@400;700&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="stile.css" />
 </head>
 <body class="tema-scuro">
   <header class="header-sito">
@@ -21,7 +24,6 @@
   </header>
 
   <main class="contenitore">
-    <h1>Archivio fotografico</h1>
     <div class="intestazione-rullino">
       <div class="selettore-rullini" role="group" aria-label="Seleziona rullino">
         <button type="button" class="btn-rullino is-attivo" data-rullino="praga" aria-pressed="true">
@@ -34,38 +36,37 @@
           Sintra
         </button>
       </div>
+
       <div id="barra-azioni-archivio" class="barra-azioni-archivio" hidden>
-        <button id="chiudi-tutte-schede" type="button" class="btn-chiudi-tutte">
+        <button id="chiudi-tutte-schede" class="btn-chiudi-tutte" type="button">
           Chiudi tutte
         </button>
       </div>
     </div>
-    <section id="palette-rullino" class="palette-rullino" aria-label="Palette del rullino">
+
+    <div class="palette-rullino" aria-label="Palette cromatica del rullino">
       <div id="palette-campioni" class="palette-rullino__campioni"></div>
       <span id="palette-stato" class="palette-rullino__stato" aria-live="polite" hidden></span>
-    </section>
-    <p class="descrizione-rullino">
-      Palette estratta automaticamente dalle fotografie del rullino. Clicca su un colore per copiare il codice HEX.
-    </p>
-    <p id="stato-archivio" role="status" aria-live="polite"></p>
-    <div id="lista-archivio" class="griglia-colonne" aria-label="Elenco fotografie"></div>
-  </main>
+    </div>
 
-  <button id="torna-su" type="button" class="torna-su" hidden aria-label="Torna in cima alla pagina">
-    <span class="torna-su__freccia" aria-hidden="true">↑</span>
-    <span>Su</span>
-  </button>
+    <p class="descrizione-rullino">
+      Quattro tonalità estratte dalle fotografie del rullino attivo. Clicca su un campione per copiare il codice HEX.
+    </p>
+
+    <p id="stato-archivio" role="status" aria-live="polite"></p>
+    <div id="lista-archivio" class="griglia-colonne"></div>
+  </main>
 
   <div id="lightbox-foto" class="lightbox" role="dialog" aria-modal="true" aria-labelledby="lightbox-titolo" hidden>
     <div class="lightbox__dialogo">
       <div class="lightbox__barra">
         <span id="lightbox-meta" class="lightbox__meta"></span>
-        <button id="lightbox-chiudi" type="button" class="lightbox__chiudi" aria-label="Chiudi ingrandimento">
+        <button id="lightbox-chiudi" class="lightbox__chiudi" type="button" aria-label="Chiudi ingrandimento">
           Chiudi
         </button>
       </div>
       <figure class="lightbox__figura">
-        <img id="lightbox-immagine" class="lightbox__immagine" src="" alt="">
+        <img id="lightbox-immagine" class="lightbox__immagine" src="" alt="" />
         <figcaption class="lightbox__didascalia">
           <span id="lightbox-titolo" class="lightbox__titolo"></span>
           <span id="lightbox-fonte" class="lightbox__fonte"></span>
@@ -74,9 +75,14 @@
     </div>
   </div>
 
+  <button id="torna-su" class="torna-su" type="button" hidden aria-label="Torna in cima alla pagina">
+    <span class="torna-su__freccia" aria-hidden="true">↑</span>
+    Torna su
+  </button>
+
   <footer class="footer-sito">
     <div class="contenitore">
-      <p>Archivio fotografico di Greta Boarella</p>
+      <p>Archivio fotografico analogico · Dati sincronizzati da foglio CSV.</p>
     </div>
   </footer>
 
