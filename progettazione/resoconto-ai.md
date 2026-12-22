@@ -119,3 +119,24 @@
 ### Quali problemi sono stati risolti
 - Allineato il numero di foto della città al bordo inferiore dei pulsanti di selezione e resa omogenea la distanza verticale dalle mappe tra sezione riassuntiva e sezioni città.
 - Chiarito che le stringhe residue nello screenshot (come `r01-03 — Veduta sui tetti 01`) provenivano dai campi `id`/`titolo` del CSV e non dal contatore di foto, applicando la pulizia lato client in `app.js`.
+
+## Sessione 7 — Footer uniforme, contesto Wikipedia contestuale al luogo e fallback Wikidata con filtro geografico
+
+### Che cosa è stato chiesto
+- Uniformare il footer `"Archivio fotografico di Greta Boarella"` su tutte e tre le pagine (`index.html`, `luoghi.html`, `about.html`) e fornire i codici completi aggiornati (`index.html`, `luoghi.html`, `about.html`, `stile.css`, `app.js`) a ogni risposta.
+- Valutare e implementare il passaggio da informazioni generiche sulla città a informazioni contestuali sul luogo specifico al clic su una foto/marker in `luoghi.html`, mantenendo la scheda della città quando nessuno scatto è selezionato o dopo la deselezione.
+- Aggiungere fonti alternative quando Wikipedia italiana non trova una voce, provando l'integrazione con **Wikidata** e la contestualizzazione sulla città (es. *Chiesa di San Nicola* a Praga anziché omonimi come Tallinn).
+
+### Che cosa è stato usato, modificato o scartato
+- **Usato:** API REST di Wikipedia (`it.wikipedia.org` e fallback `en.wikipedia.org` tramite sitelink), API pubblica di **Wikidata** (`wbsearchentities` e `wbgetentities` con `origin=*`), proprietà geografica `P625`, formula di distanza Haversine (`calcolaDistanzaKm`), controllo testuale `testoCorrispondeACitta` e licenze dinamiche nel footer del box (`CC BY-SA` per Wikipedia, `CC0` per Wikidata).
+- **Modificato:**
+  - In `index.html`, `luoghi.html` e `about.html`: allineato il `<footer class="footer-sito">` con `"Archivio fotografico di Greta Boarella"` su tutte e tre le pagine.
+  - In `app.js`: introdotte `creaCandidatiTitoloWikipediaLuogo`, `cercaFallbackWikidata`, `caricaContestoWikipediaLuogo` e il ripristino automatico a `caricaContestoWikipediaCitta` alla deselezione o al cambio città; aggiunti filtri anti-omonimia (verifica della città nell'estratto/etichetta e scarto di entità Wikidata oltre i 50 km dalle coordinate dello scatto) e gestione dei token di richiesta (`data-wiki-token`) per evitare sovrascritture asincrone.
+- **Scartato:** rimozione totale del contesto generico sulla città allo stato iniziale (scelta di mantenerlo come stato predefinito/di ritorno) e scraping diretto da siti terzi (non praticabile in modo affidabile lato browser per vincoli CORS).
+
+### Come è stato verificato
+- Revisione dei blocchi HTML aggiornati per i footer e controllo del flusso di fallback in `app.js` tra Wikipedia IT, sitelink/descrizioni Wikidata, verifica città e distanza geografica.
+
+### Quali problemi sono stati risolti
+- Allineato il testo del footer su `index.html`, `luoghi.html` e `about.html` (precedentemente presente solo su `about.html`).
+- Ridotto il rischio di disambiguazioni errate (come omonimi fuori città) combinando contesto cittadino, sitelink multilingua di Wikidata e controllo di prossimità tramite coordinate `P625`.

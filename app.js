@@ -5,6 +5,8 @@ const CARTO_TILE_URL =
   "https://basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}.png?key=cb1_5r86_1_80308d2517416f0f024637b1";
 
 const WIKIPEDIA_SUMMARY_BASE_URL = "https://it.wikipedia.org/api/rest_v1/page/summary/";
+const WIKIPEDIA_EN_SUMMARY_BASE_URL = "https://en.wikipedia.org/api/rest_v1/page/summary/";
+const WIKIDATA_API_URL = "https://www.wikidata.org/w/api.php";
 
 const PALETTE_FALLBACK_RULLINO = ["#1E1E24", "#5A5C63", "#A6A8AE", "#FFFFF5"];
 const DIMENSIONE_LOTTO_GRIGLIA = 6;
@@ -886,7 +888,7 @@ async function caricaArchivio() {
 }
 
 /* ==========================================================================
-   Logica Luoghi e Mappe (mappa generale + mappe per città + API Wikipedia)
+   Logica Luoghi e Mappe (mappa generale + mappe per città + Wikipedia/Wikidata)
    ========================================================================== */
 
 function determinaCittaLuoghi(foto) {
@@ -905,6 +907,39 @@ function pulisciTitoloLuogo(titolo) {
   return String(titolo || "")
     .replace(/\s+\d+$/, "")
     .trim();
+}
+
+function calcolaDistanzaKm(lat1, lon1, lat2, lon2) {
+  const R = 6371;
+  const dLat = ((lat2 - lat1) * Math.PI) / 180;
+  const dLon = ((lon2 - lon1) * Math.PI) / 180;
+  const a =
+    Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+    Math.cos((lat1 * Math.PI) / 180) *
+      Math.cos((lat2 * Math.PI) / 180) *
+      Math.sin(dLon / 2) *
+      Math.sin(dLon / 2);
+  return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function testoCorrispondeACitta(testo, citta) {
+  if (!citta) return true;
+  const testoNorm = String(testo || "").toLowerCase();
+  const cittaBase = citta
+    .replace(/\s*\([^)]*\)/g, "")
+    .split(",")[0]
+    .trim()
+    .toLowerCase();
+  if (!cittaBase) return true;
+  if (testoNorm.includes(cittaBase)) return true;
+
+  const alias = {
+    praga: ["prague", "praha"],
+    lisbona: ["lisbon", "lisboa"],
+    sintra: ["sintra"]
+  };
+  const varianti = alias[cittaBase] || [];
+  return varianti.some((v) => testoNorm.includes(v));
 }
 
 function estraiScattiGeolocalizzati(records) {
@@ -1018,32 +1053,64 @@ function creaCandidatiTitoloWikipedia(gruppo) {
   return candidati;
 }
 
+function creaCandidatiTitoloWikipediaLuogo(scatto, gruppo) {
+  const candidati = [];
+  const cittaPulita = (gruppo?.citta || scatto?.citta || "").trim();
+  const luogoPulito = (scatto?.luogo || "").trim();
+  const titoloPulito = (scatto?.titoloPulito || "").trim();
+
+  const aggiungi = (valore) => {
+    const v = String(valore || "").trim();
+    if (v && !candidati.includes(v)) candidati.push(v);
+  };
+
+  if (luogoPulito && cittaPulita && !luogoPulito.toLowerCase().includes(cittaPulita.toLowerCase())) {
+    aggiungi(`${luogoPulito} (${cittaPulita})`);
+  }
+  aggiungi(luogoPulito);
+
+  if (
+    titoloPulito &&
+    titoloPulito.toLowerCase() !== luogoPulito.toLowerCase() &&
+    cittaPulita &&
+    !titoloPulito.toLowerCase().includes(cittaPulita.toLowerCase())
+  ) {
+    aggiungi(`${titoloPulito} (${cittaPulita})`);
+  }
+  aggiungi(titoloPulito);
+
+  return candidati;
+}
+
 function renderStatoWikipedia(boxEl, stato, payload = {}) {
   if (!boxEl) return;
 
+  const isWikidata = payload.fonteTipo === "wikidata";
+  const fonteHtml = isWikidata
+    ? `Fonte: <a href="https://www.wikidata.org/" target="_blank" rel="noopener noreferrer">Wikidata</a> · Licenza: <a href="https://creativecommons.org/publicdomain/zero/1.0/" target="_blank" rel="noopener noreferrer">CC0</a>`
+    : `Fonte: <a href="https://it.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a> · Licenza: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a>`;
+
   const notaLicenza = `
     <div class="box-wikipedia__piede">
-      <span class="box-wikipedia__fonte">
-        Fonte: <a href="https://it.wikipedia.org/" target="_blank" rel="noopener noreferrer">Wikipedia</a> · Licenza: <a href="https://creativecommons.org/licenses/by-sa/4.0/" target="_blank" rel="noopener noreferrer">CC BY-SA</a>
-      </span>
+      <span class="box-wikipedia__fonte">${fonteHtml}</span>
       ${
         payload.urlVoce
-          ? `<a class="box-wikipedia__link-voce" href="${escapeHtmlLuoghi(payload.urlVoce)}" target="_blank" rel="noopener noreferrer">Leggi su Wikipedia ↗</a>`
+          ? `<a class="box-wikipedia__link-voce" href="${escapeHtmlLuoghi(payload.urlVoce)}" target="_blank" rel="noopener noreferrer">${escapeHtmlLuoghi(payload.etichettaLink || "Leggi scheda ↗")}</a>`
           : ""
       }
     </div>
   `;
 
   if (stato === "caricamento") {
-    boxEl.innerHTML = `<p class="box-wikipedia__stato">Caricamento contesto da Wikipedia...</p>${notaLicenza}`;
+    boxEl.innerHTML = `<p class="box-wikipedia__stato">Caricamento contesto da Wikipedia / Wikidata...</p>${notaLicenza}`;
     return;
   }
   if (stato === "nessun-dato") {
-    boxEl.innerHTML = `<p class="box-wikipedia__stato">Nessuna scheda enciclopedica trovata per questa città.</p>${notaLicenza}`;
+    boxEl.innerHTML = `<p class="box-wikipedia__stato">Nessuna scheda enciclopedica trovata per questa voce.</p>${notaLicenza}`;
     return;
   }
   if (stato === "errore") {
-    boxEl.innerHTML = `<p class="box-wikipedia__stato">Contesto Wikipedia non disponibile al momento.</p>${notaLicenza}`;
+    boxEl.innerHTML = `<p class="box-wikipedia__stato">Contesto non disponibile al momento.</p>${notaLicenza}`;
     return;
   }
 
@@ -1053,54 +1120,284 @@ function renderStatoWikipedia(boxEl, stato, payload = {}) {
     return;
   }
 
+  const titoloBox = payload.etichettaIntestazione || "Informazioni sul luogo";
+
   boxEl.innerHTML = `
     <div class="box-wikipedia__intestazione">
-      <h3 class="box-wikipedia__titolo">Informazioni sul luogo</h3>
+      <h3 class="box-wikipedia__titolo">${escapeHtmlLuoghi(titoloBox)}</h3>
+      ${
+        payload.sottotitoloVoce
+          ? `<span class="box-wikipedia__badge">${escapeHtmlLuoghi(payload.sottotitoloVoce)}</span>`
+          : ""
+      }
     </div>
     <p class="box-wikipedia__estratto">${escapeHtmlLuoghi(estratto)}</p>
     ${notaLicenza}
   `;
 }
 
+async function fetchSummaryDaEndpoint(baseUrl, titolo) {
+  const slugTitolo = encodeURIComponent(titolo.replace(/\s+/g, "_"));
+  const resp = await fetch(`${baseUrl}${slugTitolo}`, {
+    headers: { Accept: "application/json" }
+  });
+  if (resp.status === 404) return { notFound: true };
+  if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+
+  const data = await resp.json();
+  if (data && data.type !== "disambiguation" && data.extract) {
+    return {
+      ok: true,
+      titolo: data.title || titolo,
+      estratto: data.extract,
+      urlVoce:
+        data.content_urls?.desktop?.page ||
+        `${baseUrl.replace("/api/rest_v1/page/summary/", "/wiki/")}${slugTitolo}`
+    };
+  }
+  return { notFound: false };
+}
+
+async function cercaRiassuntoWikipedia(candidati, cittaContesto = "") {
+  let haRicevutoRispostaValida = false;
+
+  for (const titolo of candidati) {
+    try {
+      const resIt = await fetchSummaryDaEndpoint(WIKIPEDIA_SUMMARY_BASE_URL, titolo);
+      if (resIt.ok) {
+        if (
+          !cittaContesto ||
+          testoCorrispondeACitta(`${resIt.titolo} ${resIt.estratto}`, cittaContesto)
+        ) {
+          return { ...resIt, fonteTipo: "wikipedia", etichettaLink: "Leggi su Wikipedia ↗" };
+        }
+        haRicevutoRispostaValida = true;
+      } else if (!resIt.notFound) {
+        haRicevutoRispostaValida = true;
+      }
+    } catch (err) {
+      console.warn(`Errore lettura Wikipedia IT per "${titolo}":`, err);
+    }
+  }
+
+  return { ok: false, haRicevutoRispostaValida };
+}
+
+async function cercaFallbackWikidata(candidati, citta, coordTarget = null) {
+  for (const query of candidati) {
+    const queryConCitta =
+      citta && !query.toLowerCase().includes(citta.toLowerCase()) ? `${query} ${citta}` : query;
+    const tentativiQuery = [queryConCitta, query].filter((v, i, arr) => v && arr.indexOf(v) === i);
+
+    for (const termine of tentativiQuery) {
+      for (const lingua of ["it", "en"]) {
+        try {
+          const urlSearch = new URL(WIKIDATA_API_URL);
+          urlSearch.searchParams.set("action", "wbsearchentities");
+          urlSearch.searchParams.set("format", "json");
+          urlSearch.searchParams.set("origin", "*");
+          urlSearch.searchParams.set("language", lingua);
+          urlSearch.searchParams.set("uselang", lingua);
+          urlSearch.searchParams.set("limit", "6");
+          urlSearch.searchParams.set("search", termine);
+
+          const respSearch = await fetch(urlSearch.toString());
+          if (!respSearch.ok) continue;
+
+          const dataSearch = await respSearch.json();
+          const risultati = Array.isArray(dataSearch?.search) ? dataSearch.search : [];
+          if (risultati.length === 0) continue;
+
+          const ids = risultati.map((r) => r.id).filter(Boolean).join("|");
+          if (!ids) continue;
+
+          const urlEntity = new URL(WIKIDATA_API_URL);
+          urlEntity.searchParams.set("action", "wbgetentities");
+          urlEntity.searchParams.set("format", "json");
+          urlEntity.searchParams.set("origin", "*");
+          urlEntity.searchParams.set("ids", ids);
+          urlEntity.searchParams.set("languages", "it|en");
+          urlEntity.searchParams.set("props", "labels|descriptions|sitelinks|claims");
+          urlEntity.searchParams.set("sitefilter", "itwiki|enwiki");
+
+          const respEntity = await fetch(urlEntity.toString());
+          if (!respEntity.ok) continue;
+
+          const dataEntity = await respEntity.json();
+          const entitiesMap = dataEntity?.entities || {};
+
+          for (const item of risultati) {
+            const entita = entitiesMap[item.id];
+            if (!entita) continue;
+
+            const label =
+              entita.labels?.it?.value ||
+              entita.labels?.en?.value ||
+              item.label ||
+              termine;
+            const descrizione =
+              entita.descriptions?.it?.value ||
+              entita.descriptions?.en?.value ||
+              item.description ||
+              "";
+
+            // 1. Verifica distanza geografica se abbiamo coordinate target e P625 su Wikidata
+            const coordClaim = entita.claims?.P625?.[0]?.mainsnak?.datavalue?.value;
+            let coordOk = false;
+            if (coordTarget && coordClaim && typeof coordClaim.latitude === "number") {
+              const distKm = calcolaDistanzaKm(
+                coordTarget.lat,
+                coordTarget.lon,
+                coordClaim.latitude,
+                coordClaim.longitude
+              );
+              if (distKm > 50) continue; // Scarta omonimi lontani (es. Tallinn vs Praga)
+              coordOk = true;
+            }
+
+            // 2. Se non ci sono coordinate P625, verifica che label/descrizione citino la città
+            if (
+              citta &&
+              !coordOk &&
+              !testoCorrispondeACitta(`${label} ${descrizione}`, citta)
+            ) {
+              continue;
+            }
+
+            const titoloIt = entita.sitelinks?.itwiki?.title;
+            const titoloEn = entita.sitelinks?.enwiki?.title;
+
+            if (titoloIt) {
+              try {
+                const resIt = await fetchSummaryDaEndpoint(WIKIPEDIA_SUMMARY_BASE_URL, titoloIt);
+                if (resIt.ok) {
+                  return {
+                    ...resIt,
+                    fonteTipo: "wikipedia",
+                    etichettaLink: "Leggi su Wikipedia ↗"
+                  };
+                }
+              } catch (err) {
+                console.warn("Errore summary da sitelink IT Wikidata:", err);
+              }
+            }
+
+            if (titoloEn) {
+              try {
+                const resEn = await fetchSummaryDaEndpoint(WIKIPEDIA_EN_SUMMARY_BASE_URL, titoloEn);
+                if (resEn.ok) {
+                  return {
+                    ...resEn,
+                    fonteTipo: "wikipedia",
+                    etichettaLink: "Leggi su Wikipedia (EN) ↗"
+                  };
+                }
+              } catch (err) {
+                console.warn("Errore summary da sitelink EN Wikidata:", err);
+              }
+            }
+
+            if (descrizione) {
+              return {
+                ok: true,
+                titolo: `${label} (${item.id})`,
+                estratto: descrizione.charAt(0).toUpperCase() + descrizione.slice(1) + ".",
+                urlVoce: `https://www.wikidata.org/wiki/${encodeURIComponent(item.id)}`,
+                fonteTipo: "wikidata",
+                etichettaLink: "Vedi su Wikidata ↗"
+              };
+            }
+          }
+        } catch (err) {
+          console.warn(`Errore fallback Wikidata per "${termine}":`, err);
+        }
+      }
+    }
+  }
+
+  return { ok: false };
+}
+
 async function caricaContestoWikipediaCitta(gruppo, boxEl) {
   if (!boxEl) return;
+  const tokenRichiesta = String(Date.now() + Math.random());
+  boxEl.dataset.wikiToken = tokenRichiesta;
+
   renderStatoWikipedia(boxEl, "caricamento");
 
   const candidati = creaCandidatiTitoloWikipedia(gruppo);
   if (candidati.length === 0) {
+    if (boxEl.dataset.wikiToken !== tokenRichiesta) return;
     renderStatoWikipedia(boxEl, "nessun-dato");
     return;
   }
 
-  let haRicevutoRispostaValida = false;
+  let risultato = await cercaRiassuntoWikipedia(candidati, gruppo.citta);
+  if (!risultato.ok) {
+    risultato = await cercaFallbackWikidata(candidati, gruppo.citta, null);
+  }
+  if (boxEl.dataset.wikiToken !== tokenRichiesta) return;
 
-  for (const titolo of candidati) {
-    const slugTitolo = encodeURIComponent(titolo.replace(/\s+/g, "_"));
-    try {
-      const resp = await fetch(`${WIKIPEDIA_SUMMARY_BASE_URL}${slugTitolo}`, {
-        headers: { Accept: "application/json" }
-      });
-      if (resp.status === 404) continue;
-      if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
-
-      haRicevutoRispostaValida = true;
-      const data = await resp.json();
-
-      if (data && data.type !== "disambiguation" && data.extract) {
-        renderStatoWikipedia(boxEl, "dati", {
-          titolo: data.title || titolo,
-          estratto: data.extract,
-          urlVoce:
-            data.content_urls?.desktop?.page || `https://it.wikipedia.org/wiki/${slugTitolo}`
-        });
-        return;
-      }
-    } catch (err) {
-      console.warn(`Errore lettura Wikipedia per "${titolo}":`, err);
-    }
+  if (risultato.ok) {
+    renderStatoWikipedia(boxEl, "dati", {
+      etichettaIntestazione: `Informazioni su ${gruppo.citta}`,
+      sottotitoloVoce: risultato.titolo,
+      estratto: risultato.estratto,
+      urlVoce: risultato.urlVoce,
+      fonteTipo: risultato.fonteTipo,
+      etichettaLink: risultato.etichettaLink
+    });
+    return;
   }
 
-  renderStatoWikipedia(boxEl, haRicevutoRispostaValida ? "nessun-dato" : "errore");
+  renderStatoWikipedia(boxEl, risultato.haRicevutoRispostaValida ? "nessun-dato" : "errore");
+}
+
+async function caricaContestoWikipediaLuogo(scatto, gruppo, boxEl) {
+  if (!boxEl) return;
+  const tokenRichiesta = String(Date.now() + Math.random());
+  boxEl.dataset.wikiToken = tokenRichiesta;
+
+  renderStatoWikipedia(boxEl, "caricamento");
+
+  const candidati = creaCandidatiTitoloWikipediaLuogo(scatto, gruppo);
+  if (candidati.length === 0) {
+    if (boxEl.dataset.wikiToken !== tokenRichiesta) return;
+    await caricaContestoWikipediaCitta(gruppo, boxEl);
+    return;
+  }
+
+  const coordTarget = { lat: scatto.lat, lon: scatto.lon };
+  let risultato = await cercaRiassuntoWikipedia(candidati, gruppo.citta);
+  if (!risultato.ok) {
+    risultato = await cercaFallbackWikidata(candidati, gruppo.citta, coordTarget);
+  }
+  if (boxEl.dataset.wikiToken !== tokenRichiesta) return;
+
+  if (risultato.ok) {
+    renderStatoWikipedia(boxEl, "dati", {
+      etichettaIntestazione: scatto.luogo || scatto.titoloPulito || "Informazioni sul luogo",
+      sottotitoloVoce: risultato.titolo,
+      estratto: risultato.estratto,
+      urlVoce: risultato.urlVoce,
+      fonteTipo: risultato.fonteTipo,
+      etichettaLink: risultato.etichettaLink
+    });
+    return;
+  }
+
+  const ricercaUrl = `https://www.wikidata.org/w/index.php?search=${encodeURIComponent(
+    `${scatto.luogo} ${gruppo.citta}`.trim()
+  )}`;
+  renderStatoWikipedia(boxEl, "dati", {
+    etichettaIntestazione: scatto.luogo || scatto.titoloPulito || "Informazioni sul luogo",
+    sottotitoloVoce: gruppo.citta,
+    estratto:
+      "Non è presente una scheda enciclopedica dedicata a questo singolo scatto su Wikipedia o Wikidata.",
+    urlVoce: ricercaUrl,
+    fonteTipo: "wikidata",
+    etichettaLink: "Cerca su Wikidata ↗"
+  });
 }
 
 function aggiornaBottoniCittaLuoghiUI() {
@@ -1122,19 +1419,22 @@ function impostaCittaAttivaLuoghi(slugCitta, scorri = false) {
   let bloccoAttivo = null;
   let etichettaAttiva = "";
 
-  blocchiCittaLuoghi.forEach(({ slug, blocco, mappaCitta, aggiornaPaginaLuoghi, etichettaFoto }) => {
-    const visibile = slug === targetSlug;
-    blocco.hidden = !visibile;
+  blocchiCittaLuoghi.forEach(
+    ({ slug, blocco, mappaCitta, aggiornaPaginaLuoghi, etichettaFoto, ripristinaCitta }) => {
+      const visibile = slug === targetSlug;
+      blocco.hidden = !visibile;
 
-    if (visibile) {
-      bloccoAttivo = blocco;
-      etichettaAttiva = etichettaFoto || "";
-      setTimeout(() => {
-        aggiornaDimensioniMappa(mappaCitta);
-        aggiornaPaginaLuoghi();
-      }, 60);
+      if (visibile) {
+        bloccoAttivo = blocco;
+        etichettaAttiva = etichettaFoto || "";
+        if (typeof ripristinaCitta === "function") ripristinaCitta();
+        setTimeout(() => {
+          aggiornaDimensioniMappa(mappaCitta);
+          aggiornaPaginaLuoghi();
+        }, 60);
+      }
     }
-  });
+  );
 
   if (conteggioEl) conteggioEl.textContent = etichettaAttiva;
 
@@ -1210,6 +1510,12 @@ function inizializzaMappaGeneraleLuoghi(gruppiCitta, tuttiScatti) {
         urlScopri
       );
       impostaCittaAttivaLuoghi(punto.slugCitta, true);
+      if (primaFoto) {
+        const bloccoTarget = blocchiCittaLuoghi.find((b) => b.slug === punto.slugCitta);
+        if (bloccoTarget && typeof bloccoTarget.selezionaScatto === "function") {
+          setTimeout(() => bloccoTarget.selezionaScatto(primaFoto.chiave, true, false), 140);
+        }
+      }
     });
 
     marker.addTo(layerGeneraleLuoghi);
@@ -1283,7 +1589,8 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
 
     contenitoreSezioni.appendChild(blocco);
 
-    caricaContestoWikipediaCitta(gruppo, blocco.querySelector(".box-wikipedia"));
+    const boxWiki = blocco.querySelector(".box-wikipedia");
+    caricaContestoWikipediaCitta(gruppo, boxWiki);
 
     const mappaCitta = L.map(idMappa, { scrollWheelZoom: false });
     istanzeMappeCitta.push(mappaCitta);
@@ -1350,6 +1657,7 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
         dettaglioEl.innerHTML = "";
       }
       markerMap.forEach((m) => m.closePopup());
+      caricaContestoWikipediaCitta(gruppo, boxWiki);
     }
 
     function attivaScatto(scatto, centra, consentiDeselezione = false) {
@@ -1380,6 +1688,8 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
         scatto.lon,
         creaUrlArchivioPerScatto(scatto)
       );
+
+      caricaContestoWikipediaLuogo(scatto, gruppo, boxWiki);
 
       if (centra) mappaCitta.flyTo([scatto.lat, scatto.lon], 16, { duration: 0.55 });
       const m = markerMap.get(scatto.chiave);
@@ -1448,7 +1758,16 @@ function costruisciSezioniCittaLuoghi(gruppiCitta) {
       blocco,
       mappaCitta,
       aggiornaPaginaLuoghi,
-      etichettaFoto: `${numFotoCitta} foto`
+      etichettaFoto: `${numFotoCitta} foto`,
+      ripristinaCitta: () => {
+        if (!scattoAttivoChiave) {
+          caricaContestoWikipediaCitta(gruppo, boxWiki);
+        }
+      },
+      selezionaScatto: (chiaveTarget, centra, consentiDeselezione) => {
+        const scatto = gruppo.foto.find((f) => f.chiave === chiaveTarget);
+        if (scatto) attivaScatto(scatto, centra, consentiDeselezione);
+      }
     });
 
     setTimeout(() => {
